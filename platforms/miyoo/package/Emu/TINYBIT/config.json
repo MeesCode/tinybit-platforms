@@ -1,0 +1,12 @@
+{
+  "label": "TinyBit",
+  "icon": "/mnt/SDCARD/App/TinyBit/icon.png",
+  "launch": "launch.sh",
+  "rompath": "../../Roms/TINYBIT",
+  "imgpath": "../../Roms/TINYBIT",
+  "gamelist": "../../Roms/TINYBIT/miyoogamelist.xml",
+  "useswap": 0,
+  "shorticonpath": 0,
+  "hidebios": 1,
+  "extlist": "png"
+}

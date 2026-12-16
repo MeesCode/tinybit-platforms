@@ -1,0 +1,23 @@
+#ifndef TEST_HOOKS_H
+#define TEST_HOOKS_H
+
+// Scripted input and screenshots for automated runs. Only compiled into the
+// test build (-DTINYBIT_TEST); the device binary contains none of this.
+//
+// TINYBIT_TEST_SCRIPT is a ';'-separated list of "<frame>:<action>":
+//   A B UP DOWN LEFT RIGHT START SELECT  hold that button for 3 frames
+//   MENU                                 press the MENU key once
+//   QUIT                                 quit
+//   SNAP=<path.bmp>                      save the 640x480 screen
+
+#ifdef TINYBIT_TEST
+#include <SDL/SDL.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+void test_hooks_init(void);
+void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* quit);
+void test_hooks_after_frame(unsigned long frame, SDL_Surface* screen);
+#endif
+
+#endif
