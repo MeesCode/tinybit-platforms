@@ -1,5 +1,12 @@
 # TinyBit for Miyoo Mini+ (Onion OS)
 
+> [!WARNING]
+> **This platform implementation was vibecoded.** The Miyoo front end in
+> `src/` (video, audio, resampler, input, packaging and tests) was written by
+> an AI assistant (Claude) and tested in Docker and on one device. It has not
+> been reviewed line by line. The TinyBit engine itself (`src/tinybit`) is
+> unchanged.
+
 A Miyoo Mini / Mini+ front end for the [TinyBit](https://github.com/MeesCode/TinyBit-lib)
 engine. It runs the TinyBit game selector and `.tb.png` cartridges on Onion OS.
 The engine is used unchanged as a git submodule (`src/tinybit`); everything
