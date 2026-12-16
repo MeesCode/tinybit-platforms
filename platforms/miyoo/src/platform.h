@@ -9,11 +9,12 @@ extern struct TinyBitMemory tb_mem;
 bool platform_init(void);
 void platform_shutdown(void);
 
-// Runs frames until the user quits. With launched_with_game (a cartridge
-// passed on the command line, e.g. from Onion's game list) MENU exits to
-// Onion; otherwise MENU in a game returns to the TinyBit game selector and
-// MENU in the selector exits.
-void platform_run(bool launched_with_game);
+// Runs frames until the user quits. START always restarts the engine into
+// the TinyBit game selector. MENU in a game started from the selector returns
+// to the selector, otherwise it quits (on Onion, MENU usually closes the app
+// before it reaches us). started_with_game: a cartridge was passed on the
+// command line, e.g. from Onion's game list.
+void platform_run(bool started_with_game);
 
 // Called by the games module whenever the engine asks for a cartridge.
 void platform_note_gameload(void);

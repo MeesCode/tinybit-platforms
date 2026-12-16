@@ -10,7 +10,7 @@
 #define MAX_STEPS 64
 #define HOLD_FRAMES 3
 
-enum StepKind { STEP_BUTTON, STEP_MENU, STEP_QUIT, STEP_SNAP };
+enum StepKind { STEP_BUTTON, STEP_MENU, STEP_START, STEP_QUIT, STEP_SNAP };
 
 struct Step {
     unsigned long frame;
@@ -24,8 +24,7 @@ static int step_count;
 
 static const struct { const char* name; int button; } button_names[] = {
     {"A", TB_BUTTON_A}, {"B", TB_BUTTON_B}, {"UP", TB_BUTTON_UP}, {"DOWN", TB_BUTTON_DOWN},
-    {"LEFT", TB_BUTTON_LEFT}, {"RIGHT", TB_BUTTON_RIGHT}, {"START", TB_BUTTON_START},
-    {"SELECT", TB_BUTTON_SELECT},
+    {"LEFT", TB_BUTTON_LEFT}, {"RIGHT", TB_BUTTON_RIGHT}, {"SELECT", TB_BUTTON_SELECT},
 };
 
 void test_hooks_init(void) {
@@ -48,6 +47,8 @@ void test_hooks_init(void) {
 
         if (strcmp(action, "MENU") == 0) {
             s->kind = STEP_MENU;
+        } else if (strcmp(action, "START") == 0) {
+            s->kind = STEP_START;
         } else if (strcmp(action, "QUIT") == 0) {
             s->kind = STEP_QUIT;
         } else if (strncmp(action, "SNAP=", 5) == 0) {
@@ -72,7 +73,7 @@ void test_hooks_init(void) {
     printf("[test] %d scripted step(s)\n", step_count);
 }
 
-void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* quit) {
+void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* restart, bool* quit) {
     for (int i = 0; i < step_count; i++) {
         const struct Step* s = &steps[i];
         if (s->kind == STEP_BUTTON && frame >= s->frame && frame < s->frame + HOLD_FRAMES) {
@@ -80,6 +81,9 @@ void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* q
         } else if (s->kind == STEP_MENU && frame == s->frame) {
             printf("[test] frame %lu: MENU\n", frame);
             *menu = true;
+        } else if (s->kind == STEP_START && frame == s->frame) {
+            printf("[test] frame %lu: START\n", frame);
+            *restart = true;
         } else if (s->kind == STEP_QUIT && frame == s->frame) {
             printf("[test] frame %lu: QUIT\n", frame);
             *quit = true;

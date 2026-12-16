@@ -4,6 +4,7 @@
   tools.py png <in.bmp> <out.png>            convert an SDL 32-bit BMP screenshot
   tools.py screen <in.bmp> <x> <y> <size>    check border is black and game area isn't empty
   tools.py audio <file.raw> <rate> <channels> analyse SDL disk-audio output
+  tools.py rot180 <a.bmp> <b.bmp>            a is exactly b turned 180 degrees
 """
 import math
 import struct
@@ -76,6 +77,15 @@ def cmd_audio(src, rate, channels):
     return 0 if (loud > 0 and mismatched == 0) else 1
 
 
+def cmd_rot180(a, b):
+    _, _, rows_a = read_bmp(a)
+    _, _, rows_b = read_bmp(b)
+    turned = [list(reversed(row)) for row in reversed(rows_b)]
+    same = rows_a == turned
+    print(f"{a} {'is' if same else 'is NOT'} {b} rotated 180 degrees")
+    return 0 if same else 1
+
+
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:]
-    sys.exit({"png": cmd_png, "screen": cmd_screen, "audio": cmd_audio}[cmd](*args) or 0)
+    sys.exit({"png": cmd_png, "screen": cmd_screen, "audio": cmd_audio, "rot180": cmd_rot180}[cmd](*args) or 0)

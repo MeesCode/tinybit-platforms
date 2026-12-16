@@ -46,8 +46,11 @@ The log of the last run is written to `App/TinyBit/tinybit.log`.
 | --- | --- |
 | D-pad | UP / DOWN / LEFT / RIGHT |
 | A / B | A / B |
-| Start / Select | START / SELECT |
-| Menu | in a game: back to the selector. In the selector (or a game started from Onion's list): quit to Onion |
+| Select | SELECT |
+| Start | restart the engine into the launcher (game selector); not passed to games |
+| Menu | handled by Onion, which closes the app |
+
+Onion intercepts Menu itself, so Start is the way back to the launcher.
 
 ## Options
 
@@ -57,8 +60,8 @@ Set these in `App/TinyBit/launch.sh`:
 | --- | --- | --- |
 | `TINYBIT_GAMES_DIR` | `./games` (launch.sh sets `Roms/TINYBIT`) | cartridge folder |
 | `TINYBIT_SCALE` | integer 3× (384×384) | `fit` fills the screen height (3.75×, uneven pixels) |
-| `TINYBIT_ROTATE180` | off | `1` if the picture is upside down |
-| `TINYBIT_AUDIO_RATE` | 44100 | output rate asked from the device; the resampler follows what it gets |
+| `TINYBIT_ROTATE180` | on (device build) | the Mini's panel is mounted upside down and Onion's SDL doesn't rotate; `0` turns it off |
+| `TINYBIT_AUDIO_RATE` | 48000 (device build) | MI_AO runs at 48 kHz even when SDL reports the rate it was asked for, so ask for 48000 |
 
 ## How it works
 
@@ -89,14 +92,19 @@ Everything runs in Docker:
 
 * resampler unit tests
 * device binary checks (ARM hard-float, needs only SDL 1.2 + libc, glibc ≤ 2.28)
-* a scripted session (selector → next cover → start game → Menu → selector →
-  Menu quits), run on x86 and on ARM in an emulated armv7 Debian buster
-  (glibc 2.28) container. Screenshots and the audio output are checked.
+* a scripted session (selector → next cover → start game → Start → launcher →
+  another game → Menu → selector → Menu quits), run on x86 and on ARM in an
+  emulated armv7 Debian buster (glibc 2.28) container with the device defaults.
+  Screenshots (including the 180° turn) and the audio output are checked.
+* a game started from Onion's list: Start goes to the launcher, after which it
+  behaves like a normal selector session
+* every cartridge in `tests/fixtures` (the gallery cartridges from the wasm
+  project) runs 300 frames on ARM without Lua errors
 * Onion's `launch.sh` scripts, run against `dist/` mounted at `/mnt/SDCARD`
 * bad input: corrupt, truncated or missing cartridges, an empty games folder
 
 Screenshots are written to `build/test-output/{x86,arm}/*.png`.
 
 The emulated runs use Debian's SDL 1.2 with dummy and disk drivers, not
-Onion's SDL. What still needs a real device: the Miyoo video driver
-(orientation, flip timing) and the MI_AO audio rate.
+Onion's SDL. The device defaults (rotation, 48 kHz) come from the first run
+on a Mini+ with Onion 4.3.1.

@@ -32,6 +32,8 @@ ifeq ($(PLATFORM),miyoo)
   STRIP   := $(CROSS_COMPILE)strip
   ARCH    := -marm -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
   SDL_LIB := -lSDL
+  # panel is mounted upside down; MI_AO always runs at 48 kHz (see platform.c)
+  DEFINES += -DTINYBIT_DEFAULT_ROTATE180=1 -DTINYBIT_DEFAULT_AUDIO_RATE=48000
 else ifeq ($(PLATFORM),host)
   CC      ?= gcc
   STRIP   := strip

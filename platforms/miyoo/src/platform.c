@@ -35,7 +35,16 @@
 #define KEY_SELECT SDLK_RCTRL
 #define KEY_MENU   SDLK_ESCAPE
 
-#define DEFAULT_AUDIO_RATE 44100
+// Device defaults (set by the Makefile for PLATFORM=miyoo):
+// - the Mini's panel is mounted upside down and Onion's SDL does not rotate
+// - MI_AO runs at 48000 Hz whatever SDL reports, so ask for exactly that
+#ifndef TINYBIT_DEFAULT_ROTATE180
+#define TINYBIT_DEFAULT_ROTATE180 0
+#endif
+#ifndef TINYBIT_DEFAULT_AUDIO_RATE
+#define TINYBIT_DEFAULT_AUDIO_RATE 44100
+#endif
+
 #define AUDIO_CALLBACK_SAMPLES 512
 #define RING_FRAMES 8192           // per channel; ~185 ms at 44.1 kHz
 #define MAX_AUDIO_WAIT_MS 100      // never block a frame longer than this on audio
@@ -62,6 +71,8 @@ static unsigned long audio_underruns;
 
 static bool quit_requested;
 static bool menu_requested;
+static bool restart_requested;
+static bool launched_with_game;
 static bool gameload_this_frame;
 static bool rendered_this_frame;
 static bool in_game;
@@ -70,9 +81,9 @@ static unsigned long frame_counter;
 // ---------------------------------------------------------------------------
 // helpers
 
-static bool env_flag(const char* name) {
+static bool env_flag(const char* name, bool fallback) {
     const char* v = getenv(name);
-    return v && *v && strcmp(v, "0") != 0;
+    return (v && *v) ? strcmp(v, "0") != 0 : fallback;
 }
 
 static int env_int(const char* name, int fallback) {
@@ -141,7 +152,7 @@ static bool video_init(void) {
 
     SDL_FillRect(screen, NULL, SDL_MapRGB(screen->format, 0, 0, 0));
     build_color_lut(screen->format);
-    build_scale_maps(env_flag("TINYBIT_ROTATE180"));
+    build_scale_maps(env_flag("TINYBIT_ROTATE180", TINYBIT_DEFAULT_ROTATE180));
 
     printf("[tinybit-miyoo] video %dx%d@%d, game area %dx%d at (%d,%d)\n",
            video->w, video->h, vf->BitsPerPixel, dst_size, dst_size, dst_x, dst_y);
@@ -215,7 +226,7 @@ static bool audio_init(void) {
 
     SDL_AudioSpec want, have;
     memset(&want, 0, sizeof(want));
-    want.freq = env_int("TINYBIT_AUDIO_RATE", DEFAULT_AUDIO_RATE);
+    want.freq = env_int("TINYBIT_AUDIO_RATE", TINYBIT_DEFAULT_AUDIO_RATE);
     want.format = AUDIO_S16SYS;
     want.channels = 2;
     want.samples = AUDIO_CALLBACK_SAMPLES;
@@ -242,7 +253,7 @@ static bool audio_init(void) {
     resampler_init(&resampler, TB_AUDIO_SAMPLE_RATE, audio_rate);
 
     int frame_out = (int)((long)TB_AUDIO_FRAME_SAMPLES * audio_rate / TB_AUDIO_SAMPLE_RATE);
-    audio_target_frames = have.samples + 2 * frame_out;
+    audio_target_frames = have.samples + 3 * frame_out;
 
     printf("[tinybit-miyoo] audio %d Hz, %d ch, %d-sample buffer (engine %d Hz)\n",
            audio_rate, audio_channels, have.samples, TB_AUDIO_SAMPLE_RATE);
@@ -304,9 +315,12 @@ void platform_poll_input(void) {
             quit_requested = true;
         } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == KEY_MENU) {
             menu_requested = true;
+        } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == KEY_START) {
+            restart_requested = true;
         }
     }
 
+    // START is reserved for "restart to the launcher" and is not passed to games.
     Uint8* keys = SDL_GetKeyState(NULL);
     tb_mem.button_input[TB_BUTTON_A]      = keys[KEY_A];
     tb_mem.button_input[TB_BUTTON_B]      = keys[KEY_B];
@@ -314,11 +328,12 @@ void platform_poll_input(void) {
     tb_mem.button_input[TB_BUTTON_DOWN]   = keys[KEY_DOWN];
     tb_mem.button_input[TB_BUTTON_LEFT]   = keys[KEY_LEFT];
     tb_mem.button_input[TB_BUTTON_RIGHT]  = keys[KEY_RIGHT];
-    tb_mem.button_input[TB_BUTTON_START]  = keys[KEY_START];
+    tb_mem.button_input[TB_BUTTON_START]  = 0;
     tb_mem.button_input[TB_BUTTON_SELECT] = keys[KEY_SELECT];
 
 #ifdef TINYBIT_TEST
-    test_hooks_input(frame_counter, tb_mem.button_input, &menu_requested, &quit_requested);
+    test_hooks_input(frame_counter, tb_mem.button_input,
+                     &menu_requested, &restart_requested, &quit_requested);
 #endif
 }
 
@@ -367,20 +382,23 @@ void platform_shutdown(void) {
     SDL_Quit();
 }
 
+// Restarts the engine into the launcher (game selector).
 static void return_to_selector(void) {
     printf("[tinybit-miyoo] back to game selector\n");
     tinybit_stop();
     tinybit_init(&tb_mem);
     audio_flush();
     in_game = false;
+    launched_with_game = false; // from here on we are a normal selector session
     tinybit_start();
 }
 
-void platform_run(bool launched_with_game) {
+void platform_run(bool started_with_game) {
     const double frame_ms = 1000.0 * TB_AUDIO_FRAME_SAMPLES / TB_AUDIO_SAMPLE_RATE;
     double next_frame = SDL_GetTicks();
 
-    in_game = launched_with_game;
+    launched_with_game = started_with_game;
+    in_game = started_with_game;
 
     while (!quit_requested) {
         gameload_this_frame = false;
@@ -405,6 +423,13 @@ void platform_run(bool launched_with_game) {
 #ifdef TINYBIT_TEST
         test_hooks_after_frame(frame_counter, screen);
 #endif
+
+        if (restart_requested) {
+            restart_requested = false;
+            menu_requested = false;
+            return_to_selector();
+            continue;
+        }
 
         if (menu_requested) {
             menu_requested = false;
