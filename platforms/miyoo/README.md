@@ -8,7 +8,7 @@ device-specific lives in `src/`.
 | File | What it does |
 | --- | --- |
 | `src/platform.c` | SDL 1.2 video (128×128 → 640×480), audio, input, frame pacing |
-| `src/resampler.c` | 22000 Hz engine audio → device rate (linear, streaming) |
+| `src/resampler.c` | 22000 Hz engine audio → device rate (polyphase windowed-sinc, streaming) |
 | `src/games.c` | games folder scan, cartridge loading, CRC check |
 | `src/main.c` | entry point: selector, or a single cartridge from the command line |
 | `src/test_hooks.c` | scripted input and screenshots, only in test builds |
@@ -62,6 +62,7 @@ Set these in `App/TinyBit/launch.sh`:
 | `TINYBIT_SCALE` | integer 3× (384×384) | `fit` fills the screen height (3.75×, uneven pixels) |
 | `TINYBIT_ROTATE180` | on (device build) | the Mini's panel is mounted upside down and Onion's SDL doesn't rotate; `0` turns it off |
 | `TINYBIT_AUDIO_RATE` | 48000 (device build) | MI_AO runs at 48 kHz even when SDL reports the rate it was asked for, so ask for 48000 |
+| `TINYBIT_AUDIO_SAMPLES` | 1024 | SDL buffer size; Onion's dsp driver sizes the device buffer from it (512 left ~11 ms) |
 
 ## How it works
 
@@ -70,8 +71,12 @@ Set these in `App/TinyBit/launch.sh`:
   pixel, alpha over black). The surface is then blitted and flipped the way
   Onion's own SDL apps do.
 * **Audio**: the engine produces 367 mono samples at 22000 Hz per frame.
-  `resampler.c` converts them to the opened device rate with linear
-  interpolation, carrying state across frames. A ring buffer feeds the SDL
+  `resampler.c` converts them to the device rate with a polyphase
+  windowed-sinc filter (22000 → 48000 is exactly 11:24; 48 taps, Kaiser
+  window): flat to ~9 kHz, mirror images of the music ≥ 70 dB down. Linear
+  interpolation, used before, left those images only 30–60 dB down, audible
+  as fizz/buzz on the Mini's speaker. Playback starts once a full device
+  buffer is queued. A ring buffer feeds the SDL
   callback, duplicating to stereo when needed.
 * **Pacing**: the main loop is clocked by audio. It waits while the ring buffer
   holds more than one callback buffer plus two frames (about 60 fps, with no
@@ -98,6 +103,8 @@ Everything runs in Docker:
   Screenshots (including the 180° turn) and the audio output are checked.
 * a game started from Onion's list: Start goes to the launcher, after which it
   behaves like a normal selector session
+* resampler quality on real game audio: 10 s of Flappy Bird has no energy
+  above 11 kHz (≥ 70 dB down) and no underruns, on x86 and ARM
 * every cartridge in `tests/fixtures` (the gallery cartridges from the wasm
   project) runs 300 frames on ARM without Lua errors
 * Onion's `launch.sh` scripts, run against `dist/` mounted at `/mnt/SDCARD`

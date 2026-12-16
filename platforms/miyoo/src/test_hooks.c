@@ -21,6 +21,7 @@ struct Step {
 
 static struct Step steps[MAX_STEPS];
 static int step_count;
+static FILE* engine_audio_dump;
 
 static const struct { const char* name; int button; } button_names[] = {
     {"A", TB_BUTTON_A}, {"B", TB_BUTTON_B}, {"UP", TB_BUTTON_UP}, {"DOWN", TB_BUTTON_DOWN},
@@ -28,6 +29,11 @@ static const struct { const char* name; int button; } button_names[] = {
 };
 
 void test_hooks_init(void) {
+    const char* dump = getenv("TINYBIT_DUMP_ENGINE_AUDIO");
+    if (dump && *dump) {
+        engine_audio_dump = fopen(dump, "wb");
+    }
+
     const char* env = getenv("TINYBIT_TEST_SCRIPT");
     if (!env) {
         return;
@@ -88,6 +94,13 @@ void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* r
             printf("[test] frame %lu: QUIT\n", frame);
             *quit = true;
         }
+    }
+}
+
+void test_hooks_engine_audio(const int16_t* samples, int count) {
+    if (engine_audio_dump) {
+        fwrite(samples, sizeof(int16_t), (size_t)count, engine_audio_dump);
+        fflush(engine_audio_dump);
     }
 }
 

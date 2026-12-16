@@ -10,6 +10,9 @@
 //   MENU                                 press the MENU key once
 //   QUIT                                 quit
 //   SNAP=<path.bmp>                      save the 640x480 screen
+//
+// TINYBIT_DUMP_ENGINE_AUDIO=<file> writes the engine's raw 22000 Hz mono s16
+// output (before resampling) for analysis.
 
 #ifdef TINYBIT_TEST
 #include <SDL/SDL.h>
@@ -19,6 +22,7 @@
 void test_hooks_init(void);
 void test_hooks_input(unsigned long frame, uint8_t* buttons, bool* menu, bool* restart, bool* quit);
 void test_hooks_after_frame(unsigned long frame, SDL_Surface* screen);
+void test_hooks_engine_audio(const int16_t* samples, int count);
 #endif
 
 #endif

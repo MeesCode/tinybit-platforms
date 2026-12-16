@@ -45,7 +45,9 @@
 #define TINYBIT_DEFAULT_AUDIO_RATE 44100
 #endif
 
-#define AUDIO_CALLBACK_SAMPLES 512
+// 1024 frames (~21 ms at 48 kHz): the Onion SDL dsp driver sizes the device
+// buffer from this; 512 left only 2 x 1024 bytes (~11 ms) of slack.
+#define AUDIO_CALLBACK_SAMPLES 1024
 #define RING_FRAMES 8192           // per channel; ~185 ms at 44.1 kHz
 #define MAX_AUDIO_WAIT_MS 100      // never block a frame longer than this on audio
 
@@ -68,6 +70,8 @@ static struct Resampler resampler;
 static int16_t ring[RING_FRAMES * 2];
 static int  ring_read, ring_count;  // in frames
 static unsigned long audio_underruns;
+static bool audio_started;          // device unpaused once the first buffer is queued
+static int  audio_device_samples;
 
 static bool quit_requested;
 static bool menu_requested;
@@ -229,7 +233,7 @@ static bool audio_init(void) {
     want.freq = env_int("TINYBIT_AUDIO_RATE", TINYBIT_DEFAULT_AUDIO_RATE);
     want.format = AUDIO_S16SYS;
     want.channels = 2;
-    want.samples = AUDIO_CALLBACK_SAMPLES;
+    want.samples = (Uint16)env_int("TINYBIT_AUDIO_SAMPLES", AUDIO_CALLBACK_SAMPLES);
     want.callback = audio_callback;
 
     if (SDL_OpenAudio(&want, &have) != 0) {
@@ -251,14 +255,18 @@ static bool audio_init(void) {
     audio_rate = have.freq;
     audio_channels = have.channels;
     resampler_init(&resampler, TB_AUDIO_SAMPLE_RATE, audio_rate);
+    static const char* mode_names[] = {"passthrough", "windowed-sinc", "linear"};
 
     int frame_out = (int)((long)TB_AUDIO_FRAME_SAMPLES * audio_rate / TB_AUDIO_SAMPLE_RATE);
     audio_target_frames = have.samples + 3 * frame_out;
 
-    printf("[tinybit-miyoo] audio %d Hz, %d ch, %d-sample buffer (engine %d Hz)\n",
-           audio_rate, audio_channels, have.samples, TB_AUDIO_SAMPLE_RATE);
+    printf("[tinybit-miyoo] audio %d Hz, %d ch, %d-sample buffer (engine %d Hz, %s resampler)\n",
+           audio_rate, audio_channels, have.samples, TB_AUDIO_SAMPLE_RATE,
+           mode_names[resampler.mode]);
 
-    SDL_PauseAudio(0);
+    // Stay paused until a full device buffer is queued (platform_queue_audio),
+    // so playback does not start by running dry.
+    audio_device_samples = have.samples;
     return true;
 }
 
@@ -270,7 +278,7 @@ static void audio_flush(void) {
     ring_read = 0;
     ring_count = 0;
     SDL_UnlockAudio();
-    resampler_init(&resampler, TB_AUDIO_SAMPLE_RATE, audio_rate);
+    resampler_reset(&resampler);
 }
 
 static int audio_buffered_frames(void) {
@@ -284,6 +292,10 @@ void platform_queue_audio(void) {
     if (!audio_ok) {
         return;
     }
+
+#ifdef TINYBIT_TEST
+    test_hooks_engine_audio(tb_mem.audio_buffer, TB_AUDIO_FRAME_SAMPLES);
+#endif
 
     int16_t resampled[RING_FRAMES];
     size_t n = resampler_process(&resampler, tb_mem.audio_buffer, TB_AUDIO_FRAME_SAMPLES,
@@ -302,7 +314,13 @@ void platform_queue_audio(void) {
         }
     }
     ring_count += (int)n;
+    bool start = !audio_started && ring_count >= audio_device_samples;
     SDL_UnlockAudio();
+
+    if (start) {
+        audio_started = true;
+        SDL_PauseAudio(0);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -373,6 +391,7 @@ bool platform_init(void) {
 void platform_shutdown(void) {
     if (audio_ok) {
         SDL_CloseAudio();
+        resampler_free(&resampler);
         printf("[tinybit-miyoo] audio underruns: %lu\n", audio_underruns);
     }
     if (screen) {

@@ -7,12 +7,14 @@
 #   4. scripted session (selector -> next cover -> start game -> START restarts to
 #      the launcher -> start another game -> MENU -> selector -> MENU quits) on
 #      x86, and on ARM in an emulated armv7 glibc 2.28 userland with the device
-#      defaults (180 degree rotation, 48 kHz); screenshots and audio are checked
-#   5. a game launched from Onion's list: START -> launcher -> game -> MENU -> launcher
-#   6. every cartridge in tests/fixtures runs on ARM without Lua errors
-#   7. Onion layout: dist/ mounted at /mnt/SDCARD, Onion's App and Emu launch.sh
+#      defaults (180 degree rotation, 48 kHz); screenshots and audio are checked,
+#      including that the resampler leaves no mirror images above 11 kHz
+#   5. resampler quality: 10 s of game audio has no mirror images (>= 70 dB down)
+#   6. a game launched from Onion's list: START -> launcher -> game -> MENU -> launcher
+#   7. every cartridge in tests/fixtures runs on ARM without Lua errors
+#   8. Onion layout: dist/ mounted at /mnt/SDCARD, Onion's App and Emu launch.sh
 #      run the release binary, which shuts down cleanly on SIGTERM
-#   8. bad input: corrupt / truncated / missing cartridge, empty games folder
+#   9. bad input: corrupt / truncated / missing cartridge, empty games folder
 #
 # Screenshots end up in build/test-output/*/*.png.
 set -u
@@ -20,6 +22,7 @@ cd "$(dirname "$0")/.."
 
 TOOLCHAIN=aemiii91/miyoomini-toolchain:latest
 ARM_IMAGE=tinybit-miyoo-arm-runner
+ANALYSIS_IMAGE=tinybit-miyoo-analysis
 OUT=build/test-output
 FIXTURES=tests/fixtures
 GAME_COUNT=$(ls $FIXTURES/*.tb.png | wc -l)
@@ -36,6 +39,9 @@ in_toolchain() { docker run --rm $USER_ARGS -v "$PWD":/work -w /work "$TOOLCHAIN
 # shellcheck disable=SC2086
 in_arm() { docker run --rm --platform linux/arm/v7 $USER_ARGS -v "$PWD":/work -w /work ${2:-} "$ARM_IMAGE" sh -c "$1"; }
 
+# shellcheck disable=SC2086
+in_analysis() { docker run --rm $USER_ARGS -v "$PWD":/work -w /work "$ANALYSIS_IMAGE" sh -c "$1"; }
+
 # in_order <file> <pattern>...: every pattern occurs, each after the previous one
 in_order() {
     file=$1; shift; line=0
@@ -51,6 +57,8 @@ git submodule update --init --recursive
 rm -rf "$OUT" build/miyoo build/miyoo-test build/host-test build/tests && mkdir -p "$OUT"
 docker build -q --platform linux/arm/v7 -t "$ARM_IMAGE" -f tests/arm-runner.Dockerfile tests >/dev/null \
     || { echo "could not build $ARM_IMAGE"; exit 1; }
+docker build -q -t "$ANALYSIS_IMAGE" -f tests/analysis.Dockerfile tests >/dev/null \
+    || { echo "could not build $ANALYSIS_IMAGE"; exit 1; }
 
 echo "== unit tests"
 check "resampler" in_toolchain "make -s test"
@@ -78,7 +86,9 @@ run_session() {
     s="200:SNAP=$dir/1-selector.bmp;220:RIGHT;260:SNAP=$dir/2-next-cover.bmp;280:A"
     s="$s;400:SNAP=$dir/3-game.bmp;420:START;640:SNAP=$dir/4-selector-after-start.bmp;660:A"
     s="$s;760:SNAP=$dir/5-second-game.bmp;780:MENU;820:MENU"
-    cmd="SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=$dir/audio.raw SDL_DISKAUDIODELAY=10"
+    # the disk driver "plays" one 1024-sample buffer per SDL_DISKAUDIODELAY ms: match real time
+    cmd="SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=$dir/audio.raw"
+    cmd="$cmd SDL_DISKAUDIODELAY=$((1024 * 1000 / rate))"
     cmd="$cmd TINYBIT_GAMES_DIR=$FIXTURES TINYBIT_TEST_SCRIPT='$s'"
     cmd="start=\$(date +%s); $cmd timeout 600 $bin; code=\$?; echo \"elapsed=\$((\$(date +%s)-start))\"; exit \$code"
 
@@ -100,20 +110,46 @@ run_session() {
     done
     check "$label: audio output has signal, L/R identical" \
         in_toolchain "python3 tests/tools.py audio $dir/audio.raw $rate 2"
+    # loose: the session includes game switches (and, emulated, underruns) whose clicks are broadband
+    in_analysis "python tests/audio_images.py $dir/audio.raw $rate 2 55" > "$dir/images.txt" 2>&1
+    images_ok=$?
+    check "$label: little energy above 11 kHz ($(grep -o '[0-9.]* dB below' "$dir/images.txt"), need 55)" \
+        test "$images_ok" -eq 0
     rm -f "$dir/audio.raw"
 }
 
 echo "== session on x86 (desktop defaults)"
 run_session x86 build/host-test/tinybit in_toolchain 44100
 elapsed=$(sed -n 's/^elapsed=//p' "$OUT/x86/log.txt")
-# 820 frames at ~60 fps, paced by the audio device (disk driver runs a bit fast)
-check "x86: audio-clocked pacing (820 frames in ${elapsed:-?} s)" test "${elapsed:-0}" -ge 11 -a "${elapsed:-0}" -le 17
+# 820 frames at ~60 fps (13.7 s), paced by the audio device
+check "x86: audio-clocked pacing (820 frames in ${elapsed:-?} s)" test "${elapsed:-0}" -ge 12 -a "${elapsed:-0}" -le 16
 
 echo "== session on ARM (emulated armv7, glibc 2.28, device defaults)"
 run_session arm build/miyoo-test/tinybit in_arm 48000
 check "arm: picture is turned 180 degrees" \
     in_toolchain "python3 tests/tools.py rot180 $OUT/arm/2-next-cover.bmp $OUT/x86/2-next-cover.bmp"
 rm -f "$OUT"/x86/*.bmp "$OUT"/arm/*.bmp
+
+# image_capture <label> <binary> <runner> <rate> <slowdown>: 10 s of Flappy Bird
+# (strong high harmonics, worst case for resampler images) without state
+# changes; <slowdown> makes the fake device play slower so emulation can keep up.
+image_capture() {
+    label=$1; bin=$2; runner=$3; rate=$4; slow=$5; file=$OUT/$label-flappy.raw
+    presses=$(seq 30 40 570 | sed 's/$/:A/' | tr '\n' ';')
+    $runner "SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=$file \
+        SDL_DISKAUDIODELAY=$((1024 * 1000 * slow / rate)) TINYBIT_TEST_SCRIPT='${presses}600:QUIT' \
+        timeout 600 $bin $FIXTURES/Flappy_Bird.tb.png" > "$OUT/$label-flappy.txt" 2>&1
+    in_analysis "python tests/audio_images.py $file $rate 2 70" > "$OUT/$label-flappy-images.txt" 2>&1
+    images_ok=$?
+    check "$label: resampler images in game audio ($(grep -o '[0-9.]* dB below' "$OUT/$label-flappy-images.txt"), need 70)" \
+        test "$images_ok" -eq 0
+    check "$label: no underruns during the capture" grep -q "audio underruns: 0" "$OUT/$label-flappy.txt"
+    rm -f "$file"
+}
+
+echo "== resampler quality on game audio"
+image_capture x86 build/host-test/tinybit in_toolchain 44100 1
+image_capture arm build/miyoo-test/tinybit in_arm 48000 2
 
 echo "== game launched from Onion's list (x86)"
 dir=$OUT/from-list && mkdir -p "$dir"
