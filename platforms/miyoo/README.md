@@ -79,6 +79,9 @@ Set these in `App/TinyBit/launch.sh`:
   as fizz/buzz on the Mini's speaker. Playback starts once a full device
   buffer is queued. A ring buffer feeds the SDL callback, duplicating to
   stereo when needed.
+* **Speaker**: the audio is clean on headphones. Music with low chords (Qix,
+  Rocket Ship) sounds buzzy on the Mini+'s built-in speaker. That is the
+  speaker, not the app; a bass-cut filter made no audible difference.
 * **Pacing**: the main loop is clocked by audio. It waits while the ring buffer
   holds more than one callback buffer plus two frames (about 60 fps, with no
   drift between audio and game speed). Without an audio device it falls back
