@@ -7,7 +7,7 @@
 > been reviewed line by line. The TinyBit engine itself (`src/tinybit`) is
 > unchanged.
 
-A Miyoo Mini / Mini+ front end for the [TinyBit](https://github.com/MeesCode/TinyBit-lib)
+A Miyoo Mini / Mini+ front end for the [TinyBit](https://github.com/MeesCode/tinybit-lib)
 engine. It runs the TinyBit game selector and `.tb.png` cartridges on Onion OS.
 The engine is used unchanged as a git submodule (`src/tinybit`); everything
 device-specific lives in `src/`.
