@@ -5,6 +5,8 @@
 //        way Onion's own SDL apps present frames.
 // Audio: the engine's 22000 Hz mono frames are resampled to the rate the
 //        device opened with and fed to the SDL callback through a ring buffer.
+//        A high-pass filter keeps bass the small speaker cannot play out of
+//        it (R1 toggles it).
 // Pacing: the main loop is clocked by audio (it waits while the ring buffer
 //        is full), falling back to a timer when there is no audio device.
 
@@ -14,10 +16,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "tinybit/tinybit.h"
 #include "platform.h"
 #include "games.h"
+#include "highpass.h"
 #include "resampler.h"
 #include "test_hooks.h"
 
@@ -34,6 +38,7 @@
 #define KEY_START  SDLK_RETURN
 #define KEY_SELECT SDLK_RCTRL
 #define KEY_MENU   SDLK_ESCAPE
+#define KEY_R1     SDLK_t      // not a TinyBit button: toggles the speaker filter
 
 // Device defaults (set by the Makefile for PLATFORM=miyoo):
 // - the Mini's panel is mounted upside down and Onion's SDL does not rotate
@@ -44,6 +49,14 @@
 #ifndef TINYBIT_DEFAULT_AUDIO_RATE
 #define TINYBIT_DEFAULT_AUDIO_RATE 44100
 #endif
+// - high-pass cutoff for the built-in speaker, 0 = off
+#ifndef TINYBIT_DEFAULT_HIGHPASS_HZ
+#define TINYBIT_DEFAULT_HIGHPASS_HZ 0
+#endif
+
+#define DEFAULT_BORDER_COLOR 0x282828  // dark gray around the game area
+#define SPEAKER_FILTER_HZ 200          // used when R1 turns the filter on and none is configured
+#define STATS_EVERY_FRAMES 600         // ~10 s
 
 // 1024 frames (~21 ms at 48 kHz): the Onion SDL dsp driver sizes the device
 // buffer from this; 512 left only 2 x 1024 bytes (~11 ms) of slack.
@@ -61,6 +74,8 @@ static uint32_t color_lut[65536];
 static uint8_t  x_map[SCREEN_W];
 static uint8_t  y_map[SCREEN_H];
 static int dst_x, dst_y, dst_size;
+static uint32_t border_color;
+static bool rotate180;
 
 static bool audio_ok;
 static int  audio_rate;
@@ -72,10 +87,15 @@ static int  ring_read, ring_count;  // in frames
 static unsigned long audio_underruns;
 static bool audio_started;          // device unpaused once the first buffer is queued
 static int  audio_device_samples;
+static struct HighPass highpass;
+static int  highpass_hz;            // configured cutoff, 0 = off
+static bool highpass_on;
+static int  ring_min = RING_FRAMES; // lowest fill the callback saw since the last stats line
 
 static bool quit_requested;
 static bool menu_requested;
 static bool restart_requested;
+static bool filter_toggle_requested;
 static bool launched_with_game;
 static bool gameload_this_frame;
 static bool rendered_this_frame;
@@ -93,6 +113,12 @@ static bool env_flag(const char* name, bool fallback) {
 static int env_int(const char* name, int fallback) {
     const char* v = getenv(name);
     return (v && *v) ? atoi(v) : fallback;
+}
+
+static double now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +141,7 @@ static void build_color_lut(SDL_PixelFormat* fmt) {
 
 // TINYBIT_SCALE=fit stretches to the full screen height (3.75x on 640x480,
 // uneven pixels); the default keeps every pixel the same size (3x).
-static void build_scale_maps(bool rotate180) {
+static void build_scale_maps(void) {
     int fit = SCREEN_W < SCREEN_H ? SCREEN_W : SCREEN_H;
     const char* mode = getenv("TINYBIT_SCALE");
     if (mode && strcmp(mode, "fit") == 0) {
@@ -154,13 +180,30 @@ static bool video_init(void) {
         return false;
     }
 
-    SDL_FillRect(screen, NULL, SDL_MapRGB(screen->format, 0, 0, 0));
+    // TINYBIT_BORDER_COLOR=RRGGBB (hex) overrides the border around the game
+    const char* bc = getenv("TINYBIT_BORDER_COLOR");
+    uint32_t rgb = (bc && *bc) ? (uint32_t)strtoul(bc, NULL, 16) : DEFAULT_BORDER_COLOR;
+    border_color = SDL_MapRGB(screen->format, (rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
+    SDL_FillRect(screen, NULL, border_color);
+
+    rotate180 = env_flag("TINYBIT_ROTATE180", TINYBIT_DEFAULT_ROTATE180);
     build_color_lut(screen->format);
-    build_scale_maps(env_flag("TINYBIT_ROTATE180", TINYBIT_DEFAULT_ROTATE180));
+    build_scale_maps();
 
     printf("[tinybit-miyoo] video %dx%d@%d, game area %dx%d at (%d,%d)\n",
            video->w, video->h, vf->BitsPerPixel, dst_size, dst_size, dst_x, dst_y);
     return true;
+}
+
+// Small square in the bottom-right corner of the border (as seen on the
+// device): light while the speaker filter is on.
+static void draw_filter_indicator(void) {
+    const int size = 6, margin = 10;
+    SDL_Rect r;
+    r.w = r.h = size;
+    r.x = rotate180 ? margin : SCREEN_W - margin - size;
+    r.y = rotate180 ? margin : SCREEN_H - margin - size;
+    SDL_FillRect(screen, &r, highpass_on ? SDL_MapRGB(screen->format, 0x90, 0x90, 0x90) : border_color);
 }
 
 void platform_render(void) {
@@ -206,6 +249,9 @@ static void audio_callback(void* userdata, Uint8* stream, int len) {
     int16_t* out = (int16_t*)stream;
     int frames = len / (int)(sizeof(int16_t) * audio_channels);
 
+    if (ring_count < ring_min) {
+        ring_min = ring_count;
+    }
     int n = frames < ring_count ? frames : ring_count;
     for (int i = 0; i < n; i++) {
         int src = ((ring_read + i) % RING_FRAMES) * audio_channels;
@@ -260,9 +306,13 @@ static bool audio_init(void) {
     int frame_out = (int)((long)TB_AUDIO_FRAME_SAMPLES * audio_rate / TB_AUDIO_SAMPLE_RATE);
     audio_target_frames = have.samples + 3 * frame_out;
 
-    printf("[tinybit-miyoo] audio %d Hz, %d ch, %d-sample buffer (engine %d Hz, %s resampler)\n",
-           audio_rate, audio_channels, have.samples, TB_AUDIO_SAMPLE_RATE,
-           mode_names[resampler.mode]);
+    highpass_hz = env_int("TINYBIT_HIGHPASS_HZ", TINYBIT_DEFAULT_HIGHPASS_HZ);
+    highpass_on = highpass_hz > 0;
+    highpass_init(&highpass, highpass_on ? highpass_hz : SPEAKER_FILTER_HZ, audio_rate);
+
+    printf("[tinybit-miyoo] audio %d Hz, %d ch, %d-sample buffer (engine %d Hz, %s resampler, "
+           "speaker filter %s)\n", audio_rate, audio_channels, have.samples, TB_AUDIO_SAMPLE_RATE,
+           mode_names[resampler.mode], highpass_on ? "on" : "off");
 
     // Stay paused until a full device buffer is queued (platform_queue_audio),
     // so playback does not start by running dry.
@@ -279,6 +329,7 @@ static void audio_flush(void) {
     ring_count = 0;
     SDL_UnlockAudio();
     resampler_reset(&resampler);
+    highpass_reset(&highpass);
 }
 
 static int audio_buffered_frames(void) {
@@ -300,6 +351,9 @@ void platform_queue_audio(void) {
     int16_t resampled[RING_FRAMES];
     size_t n = resampler_process(&resampler, tb_mem.audio_buffer, TB_AUDIO_FRAME_SAMPLES,
                                  resampled, RING_FRAMES);
+    if (highpass_on) {
+        highpass_process(&highpass, resampled, n);
+    }
 
     SDL_LockAudio();
     size_t space = (size_t)(RING_FRAMES - ring_count);
@@ -335,6 +389,8 @@ void platform_poll_input(void) {
             menu_requested = true;
         } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == KEY_START) {
             restart_requested = true;
+        } else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == KEY_R1) {
+            filter_toggle_requested = true;
         }
     }
 
@@ -350,8 +406,8 @@ void platform_poll_input(void) {
     tb_mem.button_input[TB_BUTTON_SELECT] = keys[KEY_SELECT];
 
 #ifdef TINYBIT_TEST
-    test_hooks_input(frame_counter, tb_mem.button_input,
-                     &menu_requested, &restart_requested, &quit_requested);
+    test_hooks_input(frame_counter, tb_mem.button_input, &menu_requested,
+                     &restart_requested, &filter_toggle_requested, &quit_requested);
 #endif
 }
 
@@ -381,6 +437,7 @@ bool platform_init(void) {
         return false;
     }
     audio_ok = audio_init();
+    draw_filter_indicator();
 
 #ifdef TINYBIT_TEST
     test_hooks_init();
@@ -419,12 +476,56 @@ void platform_run(bool started_with_game) {
     launched_with_game = started_with_game;
     in_game = started_with_game;
 
+    // per-interval stats, logged every STATS_EVERY_FRAMES frames
+    double stats_start = now_ms(), work_total = 0, work_max = 0;
+    unsigned long underruns_logged = 0;
+
     while (!quit_requested) {
         gameload_this_frame = false;
         rendered_this_frame = false;
 
+        double work_start = now_ms();
         tinybit_loop();
         frame_counter++;
+        double work = now_ms() - work_start;
+        work_total += work;
+        if (work > work_max) {
+            work_max = work;
+        }
+
+        if (frame_counter % STATS_EVERY_FRAMES == 0) {
+            double elapsed = now_ms() - stats_start;
+            int min_fill;
+            unsigned long underruns;
+            SDL_LockAudio();
+            min_fill = ring_min;
+            ring_min = RING_FRAMES;
+            underruns = audio_underruns;
+            SDL_UnlockAudio();
+            printf("[tinybit-miyoo] stats: %.1f fps, frame work avg %.1f ms max %.1f ms, "
+                   "audio underruns +%lu, ring low %d frames\n",
+                   STATS_EVERY_FRAMES * 1000.0 / elapsed, work_total / STATS_EVERY_FRAMES,
+                   work_max, underruns - underruns_logged, audio_ok ? min_fill : 0);
+            underruns_logged = underruns;
+            stats_start = now_ms();
+            work_total = work_max = 0;
+        }
+
+        if (filter_toggle_requested) {
+            filter_toggle_requested = false;
+            if (audio_ok) {
+                SDL_LockAudio();
+                highpass_on = !highpass_on;
+                if (highpass_hz <= 0) {
+                    highpass_hz = SPEAKER_FILTER_HZ;
+                }
+                highpass_init(&highpass, highpass_hz, audio_rate);
+                SDL_UnlockAudio();
+                draw_filter_indicator();
+                printf("[tinybit-miyoo] speaker filter %s (%d Hz high-pass)\n",
+                       highpass_on ? "on" : "off", highpass_hz);
+            }
+        }
 
         // A game load makes tinybit_loop return before rendering; the selector
         // also calls gameload for cover art, but those frames still render.

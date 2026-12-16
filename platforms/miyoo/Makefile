@@ -21,7 +21,7 @@ ENGINE_SRC := \
 	$(ENGINE)/ABC-parser/abc_parser.c \
 	$(wildcard $(ENGINE)/lua/*.c)
 
-APP_SRC := src/main.c src/platform.c src/games.c src/resampler.c src/test_hooks.c
+APP_SRC := src/main.c src/platform.c src/games.c src/resampler.c src/highpass.c src/test_hooks.c
 
 INCLUDES := -Isrc -I$(ENGINE) -I$(ENGINE)/lua -I$(ENGINE)/pngle -I$(ENGINE)/ABC-parser
 DEFINES  := -D_FILE_OFFSET_BITS=64 -DPNGLE_STATIC_ALLOC -DPNGLE_NO_GAMMA_CORRECTION -DMINIZ_NO_MALLOC
@@ -34,6 +34,8 @@ ifeq ($(PLATFORM),miyoo)
   SDL_LIB := -lSDL
   # panel is mounted upside down; MI_AO always runs at 48 kHz (see platform.c)
   DEFINES += -DTINYBIT_DEFAULT_ROTATE180=1 -DTINYBIT_DEFAULT_AUDIO_RATE=48000
+  # small built-in speaker: keep bass it cannot reproduce out of it (R1 toggles)
+  DEFINES += -DTINYBIT_DEFAULT_HIGHPASS_HZ=200
 else ifeq ($(PLATFORM),host)
   CC      ?= gcc
   STRIP   := strip
@@ -88,8 +90,13 @@ build/tests/test_resampler: tests/test_resampler.c src/resampler.c src/resampler
 	@mkdir -p $(dir $@)
 	gcc -std=gnu99 -O2 -Wall -Wextra -Isrc tests/test_resampler.c src/resampler.c -o $@ -lm
 
-test: build/tests/test_resampler
+build/tests/test_highpass: tests/test_highpass.c src/highpass.c src/highpass.h
+	@mkdir -p $(dir $@)
+	gcc -std=gnu99 -O2 -Wall -Wextra -Isrc tests/test_highpass.c src/highpass.c -o $@ -lm
+
+test: build/tests/test_resampler build/tests/test_highpass
 	build/tests/test_resampler
+	build/tests/test_highpass
 
 # --- SD card layout ---
 dist: $(BIN)

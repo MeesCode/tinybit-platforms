@@ -49,6 +49,7 @@ The log of the last run is written to `App/TinyBit/tinybit.log`.
 | Select | SELECT |
 | Start | restart the engine into the launcher (game selector); not passed to games |
 | Menu | handled by Onion, which closes the app |
+| R1 | toggle the speaker filter (small square bottom-right of the screen: lit = on) |
 
 Onion intercepts Menu itself, so Start is the way back to the launcher.
 
@@ -62,6 +63,8 @@ Set these in `App/TinyBit/launch.sh`:
 | `TINYBIT_SCALE` | integer 3× (384×384) | `fit` fills the screen height (3.75×, uneven pixels) |
 | `TINYBIT_ROTATE180` | on (device build) | the Mini's panel is mounted upside down and Onion's SDL doesn't rotate; `0` turns it off |
 | `TINYBIT_AUDIO_RATE` | 48000 (device build) | MI_AO runs at 48 kHz even when SDL reports the rate it was asked for, so ask for 48000 |
+| `TINYBIT_HIGHPASS_HZ` | 200 (device build) | speaker filter cutoff; `0` starts with it off (R1 still toggles at 200 Hz) |
+| `TINYBIT_BORDER_COLOR` | `282828` | colour around the game area, hex RRGGBB |
 | `TINYBIT_AUDIO_SAMPLES` | 1024 | SDL buffer size; Onion's dsp driver sizes the device buffer from it (512 left ~11 ms) |
 
 ## How it works
@@ -76,7 +79,13 @@ Set these in `App/TinyBit/launch.sh`:
   window): flat to ~9 kHz, mirror images of the music ≥ 70 dB down. Linear
   interpolation, used before, left those images only 30–60 dB down, audible
   as fizz/buzz on the Mini's speaker. Playback starts once a full device
-  buffer is queued. A ring buffer feeds the SDL
+  buffer is queued.
+* **Speaker filter**: a 200 Hz Butterworth high-pass (−15 dB at 82 Hz,
+  −0.2 dB at 440 Hz). TinyBit bass lines go down to 65 Hz; the Mini+'s tiny
+  speaker cannot reproduce that and rattles when driven with it. R1 toggles
+  the filter, e.g. when using headphones.
+* **Log**: every ~10 s a stats line (fps, frame work time, audio underruns,
+  lowest audio buffer level) goes to `App/TinyBit/tinybit.log`. A ring buffer feeds the SDL
   callback, duplicating to stereo when needed.
 * **Pacing**: the main loop is clocked by audio. It waits while the ring buffer
   holds more than one callback buffer plus two frames (about 60 fps, with no
