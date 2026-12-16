@@ -11,7 +11,7 @@
 #      including that the resampler leaves no mirror images above 11 kHz
 #   5. resampler quality: 10 s of game audio has no mirror images (>= 70 dB down)
 #   6. a game launched from Onion's list: START -> launcher -> game -> MENU -> launcher
-#   7. every cartridge in tests/fixtures runs on ARM without Lua errors
+#   7. every cartridge in games/ (submodule) runs on ARM without Lua errors
 #   8. Onion layout: dist/ mounted at /mnt/SDCARD, Onion's App and Emu launch.sh
 #      run the release binary, which shuts down cleanly on SIGTERM
 #   9. bad input: corrupt / truncated / missing cartridge, empty games folder
@@ -24,7 +24,7 @@ TOOLCHAIN=aemiii91/miyoomini-toolchain:latest
 ARM_IMAGE=tinybit-miyoo-arm-runner
 ANALYSIS_IMAGE=tinybit-miyoo-analysis
 OUT=build/test-output
-FIXTURES=tests/fixtures
+FIXTURES=games
 GAME_COUNT=$(ls $FIXTURES/*.tb.png | wc -l)
 USER_ARGS="--user $(id -u):$(id -g)"
 FAILED=0

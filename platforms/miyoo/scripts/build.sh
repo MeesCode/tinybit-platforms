@@ -2,13 +2,15 @@
 # Cross-compiles TinyBit for the Miyoo Mini+ and assembles the SD card layout
 # in dist/, using Onion's toolchain image.
 #
-#   scripts/build.sh                      binary + dist/ (empty Roms/TINYBIT)
-#   GAMES=../TinyBit/games scripts/build.sh   also copy *.tb.png into dist/
+#   scripts/build.sh                      binary + dist/ with the games from games/
+#   GAMES=<dir> scripts/build.sh          copy the *.tb.png from <dir> instead
+#   GAMES= scripts/build.sh               no games (empty Roms/TINYBIT)
 set -e
 cd "$(dirname "$0")/.."
 
 IMAGE=aemiii91/miyoomini-toolchain:latest
 git submodule update --init --recursive
+GAMES=${GAMES-games}
 
 GAMES_MOUNT=""
 GAMES_ARG=""

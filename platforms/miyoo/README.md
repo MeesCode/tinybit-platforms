@@ -20,6 +20,10 @@ device-specific lives in `src/`.
 | `src/main.c` | entry point: selector, or a single cartridge from the command line |
 | `src/test_hooks.c` | scripted input and screenshots, only in test builds |
 
+The games come from [tinybit-games](https://github.com/MeesCode/tinybit-games),
+a submodule at `games/` shared with the SDL and wasm front ends. `dist/` and the
+tests use them.
+
 ## Build
 
 Needs Docker. The build runs in Onion's toolchain image
@@ -27,8 +31,9 @@ Needs Docker. The build runs in Onion's toolchain image
 
 ```sh
 git submodule update --init --recursive
-scripts/build.sh                          # build/miyoo/tinybit + dist/
-GAMES=../TinyBit/games scripts/build.sh   # also copy cartridges into dist/
+scripts/build.sh                          # build/miyoo/tinybit + dist/, games included
+GAMES=<dir> scripts/build.sh              # take the cartridges from <dir> instead
+GAMES= scripts/build.sh                   # no cartridges in dist/
 ```
 
 ## Install
@@ -116,8 +121,7 @@ Everything runs in Docker:
   behaves like a normal selector session
 * resampler quality on real game audio: 10 s of Flappy Bird has no energy
   above 11 kHz (≥ 70 dB down) and no underruns, on x86 and ARM
-* every cartridge in `tests/fixtures` (the gallery cartridges from the wasm
-  project) runs 300 frames on ARM without Lua errors
+* every cartridge in `games/` runs 300 frames on ARM without Lua errors
 * Onion's `launch.sh` scripts, run against `dist/` mounted at `/mnt/SDCARD`
 * bad input: corrupt, truncated or missing cartridges, an empty games folder
 

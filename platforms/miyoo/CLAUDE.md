@@ -19,8 +19,8 @@ the user-facing docs; this file is the working notes.
 
 ```sh
 git submodule update --init --recursive
-scripts/build.sh                    # build/miyoo/tinybit + dist/
-GAMES=tests/fixtures scripts/build.sh
+scripts/build.sh                    # build/miyoo/tinybit + dist/ with games/
+GAMES= scripts/build.sh             # dist/ without games
 scripts/test.sh                     # full suite, ~5 min; must end "all tests passed"
 ```
 
@@ -35,6 +35,9 @@ scripts/test.sh                     # full suite, ~5 min; must end "all tests pa
   makes it real time; 0 runs as fast as possible).
 - Device binary must link only libSDL-1.2, libc, libm, libpthread and need
   glibc <= 2.28 (checked by test.sh).
+- `games/` is the shared cartridge repo (submodule
+  MeesCode/tinybit-games, also used by the SDL and wasm front ends). Tests
+  run every cartridge in it. Update with `git submodule update --remote games`.
 
 ## Device facts (learned the hard way)
 
