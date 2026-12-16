@@ -86,7 +86,7 @@ run_session() {
     mkdir -p "$dir"
     s="200:SNAP=$dir/1-selector.bmp;220:RIGHT;260:SNAP=$dir/2-next-cover.bmp;280:A"
     s="$s;400:SNAP=$dir/3-game.bmp;420:START;640:SNAP=$dir/4-selector-after-start.bmp;660:A"
-    s="$s;700:R1;760:SNAP=$dir/5-second-game.bmp;780:MENU;820:MENU"
+    s="$s;760:SNAP=$dir/5-second-game.bmp;780:MENU;820:MENU"
     # the disk driver "plays" one 1024-sample buffer per SDL_DISKAUDIODELAY ms: match real time
     cmd="SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE=$dir/audio.raw"
     cmd="$cmd SDL_DISKAUDIODELAY=$((1024 * 1000 / rate))"
@@ -101,8 +101,6 @@ run_session() {
         in_order "$dir/log.txt" "$GAME_COUNT game(s) in $FIXTURES" \
         "Cartridge header" "game started" "frame 420: START" "back to game selector" \
         "Cartridge header" "game started" "frame 780: MENU" "back to game selector" "frame 820: MENU"
-    check "$label: R1 toggles the speaker filter" in_order "$dir/log.txt" "frame 700: R1" "speaker filter"
-    check "$label: logs periodic stats" grep -q "stats: .* fps, frame work avg" "$dir/log.txt"
     check "$label: RIGHT changed the selected game" \
         sh -c "! grep -A1 'Cartridge header' $dir/log.txt | head -2 | grep -q 'Asteroids'"
     check "$label: no Lua errors" sh -c "! grep -q 'Lua error' $dir/log.txt"
@@ -129,12 +127,8 @@ check "x86: audio-clocked pacing (820 frames in ${elapsed:-?} s)" test "${elapse
 
 echo "== session on ARM (emulated armv7, glibc 2.28, device defaults)"
 run_session arm build/miyoo-test/tinybit in_arm 48000
-check "arm: speaker filter on by default, R1 turns it off" in_order "$OUT/arm/log.txt" \
-    "speaker filter on)" "frame 700: R1" "speaker filter off"
-# x86 has no speaker filter by default, so its indicator corner stays dark;
-# compare the frames before R1 (the ARM one has the indicator lit, top-left)
 check "arm: picture is turned 180 degrees" \
-    in_toolchain "python3 tests/tools.py rot180 $OUT/arm/2-next-cover.bmp $OUT/x86/2-next-cover.bmp 24"
+    in_toolchain "python3 tests/tools.py rot180 $OUT/arm/2-next-cover.bmp $OUT/x86/2-next-cover.bmp"
 rm -f "$OUT"/x86/*.bmp "$OUT"/arm/*.bmp
 
 # image_capture <label> <binary> <runner> <rate> <slowdown>: 10 s of Flappy Bird
