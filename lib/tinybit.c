@@ -55,7 +55,7 @@ static void emit_lua_error(lua_State* l, int with_trace) {
             const char* sep = strstr(raw, "\nstack traceback:");
             if (sep) {
                 size_t msg_len = (size_t)(sep - raw);
-                static char msg_buf[4096];
+                static char msg_buf[512];
                 if (msg_len >= sizeof(msg_buf)) msg_len = sizeof(msg_buf) - 1;
                 memcpy(msg_buf, raw, msg_len);
                 msg_buf[msg_len] = '\0';
