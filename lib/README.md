@@ -127,7 +127,7 @@ Colors use a 16-bit RGBA4444 format packed into `uint16_t`:
 - Low byte: `RRRRGGGG` (4 bits red, 4 bits green)
 - High byte: `BBBBAAAA` (4 bits blue, 4 bits alpha)
 
-In Lua, colors are passed as packed RGBA8888 `uint32_t` values (automatically converted internally). Use the `rgba()`, `rgb()`, `hsb()`, or `hsba()` helper functions to create colors.
+In Lua, colors are these packed 16-bit values. Use the `rgb()` or `hsb()` helper functions (or the palette constants) to create them, and `torgb()` / `tohsb()` to split them back into channels.
 
 ## Button Constants
 
@@ -160,16 +160,16 @@ Games access TinyBit features through Lua functions:
 - `poly(x1, y1, x2, y2, x3, y3, ...)` - Draw polygon (up to 32 points)
 
 ### Colors and Styles
-- `fill(color)` - Set fill color (RGBA8888 packed value)
+- `fill(color)` - Set fill color (packed color value)
 - `stroke(width, color)` - Set stroke width and color
 - `text(color)` - Set text color
-- `rgba(r, g, b, a)` - Create color from RGBA components (0-255)
-- `rgb(r, g, b)` - Create color from RGB components (alpha = 255)
-- `hsb(h, s, b)` - Create color from HSB components (0-255)
+- `rgb(r, g, b [, a])` or `rgb(0xRRGGBBAA)` - Create color from RGB(A) components (0-255, alpha defaults to 255; hex always has 8 digits)
+- `hsb(h, s, b [, a])` or `hsb(0xHHSSBBAA)` - Create color from HSB(A) components (0-255, alpha defaults to 255)
+- `torgb(color)` - Split a color into r, g, b, a (0-255)
+- `tohsb(color)` - Split a color into h, s, b, a (0-255)
 - `alpha(color, a)` - The same color with its alpha replaced (0-255)
 - `BLACK`, `DARK_BLUE`, ... `LIGHT_PEACH` - The 16 palette colors as constants
 - `TRANSPARENT` - Fully transparent color: nothing is drawn
-- `hsba(h, s, b, a)` - Create color from HSBA components (0-255)
 
 ### Text
 - `cursor(x, y)` - Set text cursor position

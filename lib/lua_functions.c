@@ -410,7 +410,7 @@ static int lua_torgb(lua_State* L) {
     return 4;
 }
 
-// Lua function: rgb(r, g, b, [a]) or rgba(0xRRGGBBAA) - pack into RGBA4444
+// Lua function: rgb(r, g, b, [a]) or rgb(0xRRGGBBAA) - pack into RGBA4444
 static int lua_rgb(lua_State* L) {
     int c[4];
     int nargs = lua_gettop(L);
@@ -487,7 +487,7 @@ static void rgb_to_hsb(int r, int g, int bl, int* h, int* s, int* b) {
     *b = max;
 }
 
-// Lua function: hsb(h, s, b, [a]) or hsba(0xHHSSBBAA) - convert HSB + optional alpha to RGBA4444
+// Lua function: hsb(h, s, b, [a]) or hsb(0xHHSSBBAA) - convert HSB + optional alpha to RGBA4444
 static int lua_hsb(lua_State* L) {
     float h, s, b;
     int a;
