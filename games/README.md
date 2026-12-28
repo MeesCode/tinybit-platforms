@@ -10,6 +10,7 @@ see or change it. The engine is [tinybit-lib](https://github.com/MeesCode/tinybi
 | Cartridge | |
 | --- | --- |
 | `Asteroids.tb.png` | Asteroids |
+| `Dino_Game.tb.png` | Dino Game |
 | `Flappy_Bird.tb.png` | Flappy Bird |
 | `Minesweeper.tb.png` | Minesweeper |
 | `Qix.tb.png` | Qix |
