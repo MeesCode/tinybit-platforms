@@ -150,12 +150,14 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
             },
             {
                 name: 'stroke',
-                signature: 'stroke(width, color)',
-                description: 'Set the line width (in pixels) and outline color used by line, rect, oval, and poly.',
+                signature: 'stroke(width, [color])',
+                description: 'Set the line width (in pixels) and outline color used by line, rect, oval, and poly. Leave out the color to change only the width and keep the current color.',
                 params: [
-                    { name: 'width', description: 'Line thickness in pixels.' },
-                    { name: 'color', description: 'A packed color value from rgb(), hsb(), or a palette color like RED.' },
+                    { name: 'width', description: 'Line thickness in pixels; 0 draws no outline.' },
+                    { name: 'color', description: 'Optional. A packed color value from rgb(), hsb(), or a palette color like RED.' },
                 ],
+                example: 'stroke(1, WHITE)\nrect(10, 10, 40, 30)\nstroke(3) -- thicker, still white\nrect(60, 10, 40, 30)',
+                insert: 'stroke(width, color)',
             },
             {
                 name: 'fill',
