@@ -161,7 +161,7 @@ Games access TinyBit features through Lua functions:
 
 ### Colors and Styles
 - `fill(color)` - Set fill color (packed color value)
-- `stroke(width, color)` - Set stroke width and color
+- `stroke(width [, color])` - Set stroke width and color, or only the width (keeping the current color)
 - `text(color)` - Set text color
 - `rgb(r, g, b [, a])` or `rgb(0xRRGGBBAA)` - Create color from RGB(A) components (0-255, alpha defaults to 255; hex always has 8 digits)
 - `hsb(h, s, b [, a])` or `hsb(0xHHSSBBAA)` - Create color from HSB(A) components (0-255, alpha defaults to 255)

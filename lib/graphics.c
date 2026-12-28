@@ -308,6 +308,11 @@ void set_stroke(int width, uint16_t color) {
     strokeColor = color;
 }
 
+// Set stroke width only, keeping the current stroke color
+void set_stroke_width(int width) {
+    strokeWidth = width >= 0 ? width : 0;
+}
+
 // Set fill color for drawing operations
 void set_fill(uint16_t color) {
     fillColor = color;

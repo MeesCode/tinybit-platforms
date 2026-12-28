@@ -32,6 +32,7 @@ void draw_sprite_rotated(int sourceX, int sourceY, int sourceW, int sourceH, int
 void draw_rect(int x, int y, int w, int h);
 void draw_oval(int x, int y, int w, int h);
 void set_stroke(int width, uint16_t color);
+void set_stroke_width(int width);
 void set_fill(uint16_t color);
 void draw_pixel(int x, int y);
 void pset(int x, int y, uint16_t color);

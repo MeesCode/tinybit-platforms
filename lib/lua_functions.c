@@ -357,16 +357,15 @@ static int lua_random(lua_State* L) {
     return 1;
 }
 
-// Lua function: stroke(width, color) - set stroke width and color
+// Lua function: stroke(width, [color]) - set stroke width and color, or only the width
 static int lua_stroke(lua_State* L) {
-    if (lua_gettop(L) != 2) {
-        return 0;
+    int nargs = lua_gettop(L);
+
+    if (nargs == 1) {
+        set_stroke_width((int)luaL_checknumber(L, 1));
+    } else if (nargs == 2) {
+        set_stroke((int)luaL_checknumber(L, 1), (uint16_t)luaL_checkinteger(L, 2));
     }
-
-    int width = (int)luaL_checknumber(L, 1);
-    uint16_t color = (uint16_t)luaL_checkinteger(L, 2);
-
-    set_stroke(width, color);
     return 0;
 }
 
