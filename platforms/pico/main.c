@@ -34,7 +34,15 @@ static bool fs_mounted = false;
 
 static bool muted_changed = false;
 
-// Count PNG files in root directory
+// A game is a visible *.tb.png file: skip folders, hidden/system files and the
+// "._" metadata files macOS Finder writes next to copied files on FAT cards
+static bool is_game_file(const FILINFO *fno) {
+    if (fno->fattrib & (AM_DIR | AM_HID | AM_SYS)) return false;
+    if (fno->fname[0] == '.') return false;
+    return has_tb_png_ext(fno->fname);
+}
+
+// Count game files in root directory
 int sd_gamecount(void) {
     if (!fs_mounted) return 0;
 
@@ -49,10 +57,7 @@ int sd_gamecount(void) {
         fr = f_readdir(&dir, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
 
-        // Skip directories
-        if (fno.fattrib & AM_DIR) continue;
-
-        if (has_tb_png_ext(fno.fname))
+        if (is_game_file(&fno))
             count++;
     }
 
@@ -76,9 +81,7 @@ void sd_gameload(int index) {
         fr = f_readdir(&dir, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
 
-        if (fno.fattrib & AM_DIR) continue;
-
-        if (has_tb_png_ext(fno.fname)) {
+        if (is_game_file(&fno)) {
             if (count == index) {
                 f_closedir(&dir);
 
