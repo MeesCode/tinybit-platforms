@@ -1,0 +1,6 @@
+{
+  "label": "TinyBit",
+  "icon": "/mnt/SDCARD/App/TinyBit/icon.png",
+  "launch": "launch.sh",
+  "description": "TinyBit fantasy console"
+}
