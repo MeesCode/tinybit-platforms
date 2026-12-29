@@ -1,0 +1,250 @@
+/**
+ * Main application logic for TinyBit on Pico
+ */
+
+// #define SYS_CLK_MHZ 200
+#define PICO_USE_FASTEST_SUPPORTED_CLOCK 1
+
+#include <stdio.h>
+#include <pico/stdlib.h>
+#include <pico/multicore.h>
+#include <hardware/clocks.h>
+#include "main.h"
+#include "cartridge.h"
+#include <tusb.h>
+
+#include "hw_config.h"
+#include "f_util.h"
+#include "ff.h"
+#include "i2s.h"
+#include "st7789_lcd.h"
+#include "helpers.h"
+
+volatile bool frame_ready = false;    // Signal from core0 to core1
+
+struct TinyBitMemory tb_mem = {0};
+bool button_state[TB_BUTTON_COUNT] = {0};
+
+// frame buffer that we will use temporarity while tinybit renders a new frame
+uint8_t frame_buffer_copy[TB_SCREEN_WIDTH * TB_SCREEN_HEIGHT * 2];
+
+// Filesystem state (kept mounted for game loading)
+static FATFS fs;
+static bool fs_mounted = false;
+
+static bool muted_changed = false;
+
+// A game is a visible *.tb.png file: skip folders, hidden/system files and the
+// "._" metadata files macOS Finder writes next to copied files on FAT cards
+static bool is_game_file(const FILINFO *fno) {
+    if (fno->fattrib & (AM_DIR | AM_HID | AM_SYS)) return false;
+    if (fno->fname[0] == '.') return false;
+    return has_tb_png_ext(fno->fname);
+}
+
+// Count game files in root directory
+int sd_gamecount(void) {
+    if (!fs_mounted) return 0;
+
+    DIR dir;
+    FILINFO fno;
+    int count = 0;
+
+    FRESULT fr = f_opendir(&dir, "/");
+    if (fr != FR_OK) return 0;
+
+    while (1) {
+        fr = f_readdir(&dir, &fno);
+        if (fr != FR_OK || fno.fname[0] == 0) break;
+
+        if (is_game_file(&fno))
+            count++;
+    }
+
+    f_closedir(&dir);
+    return count;
+}
+
+// Load PNG game file by index
+void sd_gameload(int index) {
+    if (!fs_mounted) return;
+
+    DIR dir;
+    FILINFO fno;
+    int count = 0;
+
+    FRESULT fr = f_opendir(&dir, "/");
+    if (fr != FR_OK) return;
+
+    // Find the file at the given index
+    while (1) {
+        fr = f_readdir(&dir, &fno);
+        if (fr != FR_OK || fno.fname[0] == 0) break;
+
+        if (is_game_file(&fno)) {
+            if (count == index) {
+                f_closedir(&dir);
+
+                // Load this file
+                FIL fil;
+                fr = f_open(&fil, fno.fname, FA_READ);
+                if (fr != FR_OK) {
+                    printf("Failed to open: %s\n", fno.fname);
+                    return;
+                }
+
+                printf("Loading: %s\n", fno.fname);
+
+                char buffer[256];
+                UINT bytes_read;
+                while (1) {
+                    fr = f_read(&fil, buffer, sizeof(buffer), &bytes_read);
+                    if (fr != FR_OK || bytes_read == 0) break;
+                    tinybit_feed_cartridge((uint8_t*)buffer, bytes_read);
+                }
+
+                f_close(&fil);
+                return;
+            }
+            count++;
+        }
+    }
+
+    f_closedir(&dir);
+}
+
+void tinybit_poll_input(void) {
+    // Update button states
+    // Example: Read GPIO pins and update button_state array
+    tb_mem.button_input[TB_BUTTON_A] = !gpio_get(16); 
+    tb_mem.button_input[TB_BUTTON_B] = !gpio_get(17); 
+    tb_mem.button_input[TB_BUTTON_UP] = !gpio_get(20);
+    tb_mem.button_input[TB_BUTTON_DOWN] = !gpio_get(23); 
+    tb_mem.button_input[TB_BUTTON_LEFT] = !gpio_get(21); 
+    tb_mem.button_input[TB_BUTTON_RIGHT] = !gpio_get(22); 
+
+    // up and down to muted
+    if(!gpio_get(20) && !gpio_get(23) && !muted_changed){
+        muted = !muted;
+        muted_changed = true;
+        gpio_put(24, muted);
+    }
+
+    // prevent mute from rapidly toggling
+    if((gpio_get(20) || gpio_get(23)) && muted_changed) {
+        muted_changed = false;
+    }
+
+    // left and right for vibration
+    if(!gpio_get(21) && !gpio_get(22)){
+        gpio_put(15, true);
+    } else {
+        gpio_put(15, false);
+    }
+}
+
+int to_ms(void) {
+    return to_ms_since_boot(get_absolute_time());
+}
+
+void log_printf(const char* msg) {
+    printf("%s", msg);
+}
+
+// Lua errors (syntax and runtime); without this callback the engine drops them
+void lua_error_printf(const char* message, const char* traceback) {
+    printf("Lua error: %s\n", message);
+    if (traceback) {
+        printf("%s\n", traceback);
+    }
+}
+
+void audio_queue_handler(void) {
+    i2s_queue_samples();
+}
+
+// Signal frame ready - non-blocking for Lua
+void render_frame_handler(void) {
+    memcpy(frame_buffer_copy, tb_mem.display, TB_MEM_DISPLAY_SIZE);
+    frame_ready = true;
+}
+
+void core1_loop(void) {
+    while(1) {
+        if(frame_ready) {
+            send_frame_to_lcd();
+            frame_ready = false;
+        }
+    }
+}
+
+int main() {
+    stdio_init_all();
+
+    if (!set_sys_clock_khz(200000, false))
+      printf("system clock 200MHz failed\n");
+    else
+      printf("system clock now 200MHz\n");
+
+    // init buttons (active low)
+    gpio_init(16);
+    gpio_init(17);
+    gpio_init(20);
+    gpio_init(23);
+    gpio_init(21);
+    gpio_init(22);
+    gpio_init(24);
+    gpio_init(15);
+    gpio_set_dir(16, GPIO_IN);
+    gpio_set_dir(17, GPIO_IN);
+    gpio_set_dir(20, GPIO_IN);
+    gpio_set_dir(23, GPIO_IN);
+    gpio_set_dir(21, GPIO_IN);
+    gpio_set_dir(22, GPIO_IN);
+    gpio_set_dir(24, GPIO_OUT);
+    gpio_set_dir(15, GPIO_OUT);
+
+    // Initialize and clear LCD display
+    lcd_init_display();
+    memset(frame_buffer_copy, 0, TB_MEM_DISPLAY_SIZE);
+    send_frame_to_lcd();
+
+    // Initialize I2S audio output
+    i2s_init();
+
+    // Mount SD card filesystem (keep mounted for game loading)
+    FRESULT fr = f_mount(&fs, "", 1);
+    if (FR_OK != fr) {
+        printf("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
+    } else {
+        fs_mounted = true;
+        printf("SD card mounted, found %d games\n", sd_gamecount());
+    }
+
+    // Set up TinyBit callbacks
+    tinybit_log_cb(log_printf);
+    tinybit_error_cb(lua_error_printf);
+    tinybit_gamecount_cb(sd_gamecount);
+    tinybit_gameload_cb(sd_gameload);
+    tinybit_render_cb(render_frame_handler);
+    tinybit_poll_input_cb(tinybit_poll_input);
+    tinybit_get_ticks_ms_cb(to_ms);
+    tinybit_audio_queue_cb(audio_queue_handler);
+
+    // Initialize TinyBit (starts game selector menu)
+    tinybit_init(&tb_mem);
+
+    // Launch core1
+    multicore_launch_core1(core1_loop);
+
+    // Start game loop on core0
+    tinybit_start();
+
+    while(1) {
+        tinybit_loop();
+    }
+    
+    tinybit_stop();
+
+    return 0;
+}
