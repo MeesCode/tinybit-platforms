@@ -78,8 +78,8 @@ void font_print(const char* str) {
 
 		for (int y = 0; y < fontHeight; y++) {
 			for (int x = 0; x < fontWidth; x++) {
-				int px = cursorX + x + cameraX;
-				int py = cursorY + y + cameraY;
+				int px = cursorX + x - cameraX;
+				int py = cursorY + y - cameraY;
 				
 				if (px >= 0 && px < TB_SCREEN_WIDTH && py >= 0 && py < TB_SCREEN_HEIGHT) {
 					int byteIndex = (charRow * (fontHeight+2)+y) * 16 + charCol;

@@ -40,8 +40,8 @@ void graphics_init() {
     strokeColor = 0;
     strokeWidth = 0;
     polygonPointCount = 0;
-    cameraX = 0;
-    cameraY = 0;
+    cameraX = 20;
+    cameraY = 20;
 }
 
 // Fast sine approximation using lookup table
@@ -111,8 +111,8 @@ void draw_sprite(int sourceX, int sourceY, int sourceW, int sourceH, int targetX
         src_buf = tinybit_memory->display;
     }
 
-    targetX += cameraX;
-    targetY += cameraY;
+    targetX -= cameraX;
+    targetY -= cameraY;
 
     int clipStartX = targetX < 0 ? -targetX : 0;
     int clipStartY = targetY < 0 ? -targetY : 0;
@@ -178,8 +178,8 @@ void draw_sprite_rotated(int sourceX, int sourceY, int sourceW, int sourceH, int
     int expandX = (expandedW - targetW) >> 1;
     int expandY = (expandedH - targetH) >> 1;
 
-    targetX += cameraX;
-    targetY += cameraY;
+    targetX -= cameraX;
+    targetY -= cameraY;
 
     int clipStartX = (targetX - expandX) < 0 ? -(targetX - expandX) : 0;
     int clipStartY = (targetY - expandY) < 0 ? -(targetY - expandY) : 0;
@@ -224,8 +224,8 @@ void draw_sprite_rotated(int sourceX, int sourceY, int sourceW, int sourceH, int
 // Draw a rectangle with optional stroke and fill
 void draw_rect(int x, int y, int w, int h) {
 
-    x += cameraX;
-    y += cameraY;
+    x -= cameraX;
+    y -= cameraY;
      
     if (w <= 0 || h <= 0) return;
 
@@ -261,8 +261,8 @@ void draw_rect(int x, int y, int w, int h) {
 
 // Draw an oval with optional stroke and fill
 void draw_oval(int x, int y, int w, int h) {
-    x += cameraX;
-    y += cameraY;
+    x -= cameraX;
+    y -= cameraY;
 
     int rx = w >> 1;
     int ry = h >> 1;
@@ -343,8 +343,8 @@ void set_camera(int x, int y) {
 
 // Set a pixel at specified coordinates to a specific color
 void pset(int x, int y, uint16_t color) {
-    x += cameraX;
-    y += cameraY;
+    x -= cameraX;
+    y -= cameraY;
     if (x < 0 || x >= TB_SCREEN_WIDTH || y < 0 || y >= TB_SCREEN_HEIGHT) {
         return;
     }
@@ -354,8 +354,8 @@ void pset(int x, int y, uint16_t color) {
 
 // Get the color of a pixel at specified coordinates
 uint16_t pget(int x, int y) {
-    x += cameraX;
-    y += cameraY;
+    x -= cameraX;
+    y -= cameraY;
     if (x < 0 || x >= TB_SCREEN_WIDTH || y < 0 || y >= TB_SCREEN_HEIGHT) {
         return 0;
     }
@@ -385,10 +385,10 @@ uint16_t sget(int x, int y) {
 void draw_line(int x1, int y1, int x2, int y2) {
     if (strokeWidth <= 0) return;
 
-    x1 += cameraX;
-    y1 += cameraY;
-    x2 += cameraX;
-    y2 += cameraY;
+    x1 -= cameraX;
+    y1 -= cameraY;
+    x2 -= cameraX;
+    y2 -= cameraY;
 
     uint16_t* display = tinybit_memory->display;
 
@@ -468,11 +468,11 @@ void draw_polygon() {
 
     // The points stay in game coordinates: the fill adds the camera offset
     // itself, and the outline goes through draw_line(), which adds it too
-    int minY = polygonPoints[0].y + cameraY;
+    int minY = polygonPoints[0].y - cameraY;
     int maxY = minY;
 
     for (int i = 1; i < polygonPointCount; i++) {
-        int py = polygonPoints[i].y + cameraY;
+        int py = polygonPoints[i].y - cameraY;
         if (py < minY) minY = py;
         if (py > maxY) maxY = py;
     }
@@ -491,12 +491,12 @@ void draw_polygon() {
 
         for (int i = 0; i < polygonPointCount; i++) {
             int j = (i + 1) % polygonPointCount;
-            int y1 = polygonPoints[i].y + cameraY;
-            int y2 = polygonPoints[j].y + cameraY;
+            int y1 = polygonPoints[i].y - cameraY;
+            int y2 = polygonPoints[j].y - cameraY;
 
             if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) {
-                int x1 = polygonPoints[i].x + cameraX;
-                int x2 = polygonPoints[j].x + cameraX;
+                int x1 = polygonPoints[i].x - cameraX;
+                int x2 = polygonPoints[j].x - cameraX;
                 int x = x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
                 intersections[intersectionCount++] = x;
             }
