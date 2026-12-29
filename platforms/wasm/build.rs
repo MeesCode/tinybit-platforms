@@ -2,6 +2,9 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+// The C engine, shared by all platforms in this repo (relative to this crate).
+const ENGINE: &str = "../../lib";
+
 const WASI_SDK_VERSION: &str = "25";
 const WASI_SDK_TARBALL_URL: &str =
     "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz";
@@ -9,9 +12,8 @@ const WASI_SDK_TARBALL_URL: &str =
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=WASI_SDK_PATH");
-    println!("cargo:rerun-if-changed=src/tinybit/tinybit.h");
-    // Watch all C source and header files in the submodule for changes
-    println!("cargo:rerun-if-changed=src/tinybit");
+    // Watch all C source and header files of the engine for changes
+    println!("cargo:rerun-if-changed={}", ENGINE);
 
     // Skip C compilation when building for a native host target (e.g. `cargo
     // test --target x86_64-unknown-linux-gnu`). The C engine only runs in the
@@ -23,15 +25,15 @@ fn main() {
     }
 
     let sdk = ensure_wasi_sdk();
-    require_submodule();
+    require_engine();
     compile_c(&sdk);
 }
 
-fn require_submodule() {
-    let header = PathBuf::from("src/tinybit/tinybit.h");
-    if !header.exists() {
+fn require_engine() {
+    let parser = PathBuf::from(ENGINE).join("ABC-parser").join("abc_parser.c");
+    if !parser.exists() {
         panic!(
-            "tinybit submodule missing at src/tinybit/. Run:\n\
+            "ABC-parser submodule missing at lib/ABC-parser/. Run:\n\
              \tgit submodule update --init --recursive"
         );
     }
@@ -63,10 +65,10 @@ fn compile_c(sdk: &Path) {
         .define("PNGLE_STATIC_ALLOC", None)
         .define("PNGLE_NO_GAMMA_CORRECTION", None)
         .define("MINIZ_NO_MALLOC", None)
-        .include("src/tinybit")
-        .include("src/tinybit/lua")
-        .include("src/tinybit/pngle")
-        .include("src/tinybit/ABC-parser")
+        .include(ENGINE)
+        .include(format!("{}/lua", ENGINE))
+        .include(format!("{}/pngle", ENGINE))
+        .include(format!("{}/ABC-parser", ENGINE))
         .warnings(false)
         .opt_level(2);
 
@@ -85,11 +87,11 @@ fn compile_c(sdk: &Path) {
         "ABC-parser/abc_parser.c",
     ];
     for src in core_sources {
-        build.file(format!("src/tinybit/{}", src));
+        build.file(format!("{}/{}", ENGINE, src));
     }
 
-    let lua_dir = Path::new("src/tinybit/lua");
-    for entry in std::fs::read_dir(lua_dir).expect("read lua dir") {
+    let lua_dir = PathBuf::from(ENGINE).join("lua");
+    for entry in std::fs::read_dir(&lua_dir).expect("read lua dir") {
         let entry = entry.expect("lua dir entry");
         let path = entry.path();
         if path.extension().and_then(|s| s.to_str()) == Some("c") {

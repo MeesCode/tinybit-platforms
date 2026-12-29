@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Rust + WebAssembly wrapper around the [TinyBit](https://github.com/MeesCode/tinybit-lib) virtual console (a C engine: Lua VM, PNG decoder, ABC audio parser), plus a Vite/React browser editor for authoring Lua "cartridges" with a 128×128 spritesheet. The C engine is consumed unmodified as a submodule at `src/tinybit/`.
+A Rust + WebAssembly wrapper around the [TinyBit](https://github.com/MeesCode/tinybit-lib) virtual console (a C engine: Lua VM, PNG decoder, ABC audio parser), plus a Vite/React browser editor for authoring Lua "cartridges" with a 128×128 spritesheet. The C engine is the shared `lib/` at the repo root (`../../lib` from here), compiled by every platform in this repo.
 
 The whole crate compiles to a single `wasm32-wasip1` module. **No `wasm-bindgen` / `wasm-pack`** — JS interacts via raw `extern "C"` exports and reads engine memory by constructing typed-array views over `WebAssembly.Memory` at returned pointers (zero-copy; views must be reconstructed after `memory.grow`).
 
@@ -12,7 +12,7 @@ The whole crate compiles to a single `wasm32-wasip1` module. **No `wasm-bindgen`
 
 First-time setup:
 ```sh
-git submodule update --init --recursive   # required — src/tinybit/ is a submodule
+git submodule update --init --recursive   # required — lib/ABC-parser is a submodule
 ./scripts/build.sh                         # downloads wasi-sdk-25 (~150 MB) into target/wasi-sdk/ on first run
 ```
 
@@ -37,8 +37,8 @@ git submodule update --init --recursive   # required — src/tinybit/ is a submo
 
 ### The wasm module (Rust crate, `src/`)
 
-- `src/tinybit/` — C engine submodule, untouched.
-- `editor/src/cartridges/` — gallery cartridges, a submodule (MeesCode/tinybit-games) shared with the SDL and Miyoo front ends. Add games there, not here.
+- `../../lib/` — the C engine, shared with the other platforms.
+- `../../games/` — gallery cartridges, shared with the other platforms; the editor imports them as `@games/*.tb.png` (alias in `vite.config.ts` and `vitest.config.ts`). Add games there.
 - `src/bindings.rs` — hand-written FFI declarations for the C engine.
 - `src/lib.rs` — three thread-local states (`STATE` for the player, `ENC_STATE` for the encoder, `DEC_STATE` for the decoder), plus the flat `tb_*` / `tb_enc_*` / `tb_dec_*` `extern "C"` exports JS calls.
 - `src/encoder/`, `src/decoder/` — pure-Rust cartridge codec (PNG I/O + steganography in the low bits of a 256×256 RGBA canvas + header). Independently unit-testable on the host.
@@ -67,7 +67,8 @@ Cartridge encoding keeps only the **top 4 bits per spritesheet channel** and **t
 
 ## Things to know before touching this code
 
-- The submodule at `src/tinybit/` is intentionally not modified. Bug fixes belong upstream in TinyBit-lib.
+- `lib/` is shared: an engine change affects SDL, Pico and Miyoo too, so build those (`make all` at the root) after changing it.
+- The Docker build context is the repo root: `docker build -f platforms/wasm/Dockerfile .` (or `make wasm` at the root).
 - `tb_init()` must be called before `tb_feed_cartridge`, which must be called (in 256-byte chunks via the staging buffer) before `tb_start`. The browser runtime in `editor/src/engine/tinybit.ts` already handles this sequencing.
 - Encoder/decoder are *optional* exports — `runtime.ts` probes for `tb_enc_init` / `tb_dec_init` and gracefully degrades. If you add new FFI functions, mirror this pattern rather than hard-importing.
 - Browser script size cap is 32 621 bytes (fits the 65 536-pixel cartridge payload minus header and trailing NUL); enforced both Rust-side (`SCRIPT_MAX`) and editor-side.

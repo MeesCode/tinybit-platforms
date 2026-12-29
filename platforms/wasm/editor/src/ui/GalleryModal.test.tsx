@@ -41,7 +41,7 @@ describe('GalleryModal', () => {
             <GalleryModal open state={{ kind: 'ready', entries: [], failures: [] }} onPick={() => {}} onCancel={() => {}} />,
         );
         expect(screen.getByText(/no cartridges in/i)).toBeInTheDocument();
-        expect(screen.getByText(/editor\/src\/cartridges/i)).toBeInTheDocument();
+        expect(screen.getByText(/games\//i)).toBeInTheDocument();
     });
 
     test('renders one card per entry with title and author', () => {

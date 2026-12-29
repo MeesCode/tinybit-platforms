@@ -11,7 +11,7 @@
 #      including that the resampler leaves no mirror images above 11 kHz
 #   5. resampler quality: 10 s of game audio has no mirror images (>= 70 dB down)
 #   6. a game launched from Onion's list: START -> launcher -> game -> MENU -> launcher
-#   7. every cartridge in games/ (submodule) runs on ARM without Lua errors
+#   7. every cartridge in the shared games/ runs on ARM without Lua errors
 #   8. Onion layout: dist/ mounted at /mnt/SDCARD, Onion's App and Emu launch.sh
 #      run the release binary, which shuts down cleanly on SIGTERM
 #   9. bad input: corrupt / truncated / missing cartridge, empty games folder
@@ -19,13 +19,14 @@
 # Screenshots end up in build/test-output/*/*.png.
 set -u
 cd "$(dirname "$0")/.."
+ROOT=$(cd ../.. && pwd)
 
 TOOLCHAIN=aemiii91/miyoomini-toolchain:latest
 ARM_IMAGE=tinybit-miyoo-arm-runner
 ANALYSIS_IMAGE=tinybit-miyoo-analysis
 OUT=build/test-output
-FIXTURES=games
-GAME_COUNT=$(ls $FIXTURES/*.tb.png | wc -l)
+FIXTURES=../../games
+GAME_COUNT=$(ls $FIXTURES/*.tb.png | wc -l | tr -d " ")
 USER_ARGS="--user $(id -u):$(id -g)"
 FAILED=0
 GAME_AREA="128 48 384"   # x y size of the 3x scaled game area on 640x480
@@ -36,12 +37,12 @@ fail() { echo "  FAIL  $1"; FAILED=$((FAILED + 1)); }
 check() { desc=$1; shift; if "$@" >/dev/null 2>&1; then pass "$desc"; else fail "$desc"; fi; }
 
 # shellcheck disable=SC2086
-in_toolchain() { docker run --rm $USER_ARGS -v "$PWD":/work -w /work "$TOOLCHAIN" sh -c "$1"; }
+in_toolchain() { docker run --rm --platform linux/amd64 $USER_ARGS -v "$ROOT":/work -w /work/platforms/miyoo "$TOOLCHAIN" sh -c "$1"; }
 # shellcheck disable=SC2086
-in_arm() { docker run --rm --platform linux/arm/v7 $USER_ARGS -v "$PWD":/work -w /work ${2:-} "$ARM_IMAGE" sh -c "$1"; }
+in_arm() { docker run --rm --platform linux/arm/v7 $USER_ARGS -v "$ROOT":/work -w /work/platforms/miyoo ${2:-} "$ARM_IMAGE" sh -c "$1"; }
 
 # shellcheck disable=SC2086
-in_analysis() { docker run --rm $USER_ARGS -v "$PWD":/work -w /work "$ANALYSIS_IMAGE" sh -c "$1"; }
+in_analysis() { docker run --rm $USER_ARGS -v "$ROOT":/work -w /work/platforms/miyoo "$ANALYSIS_IMAGE" sh -c "$1"; }
 
 # in_order <file> <pattern>...: every pattern occurs, each after the previous one
 in_order() {
@@ -54,7 +55,7 @@ in_order() {
 }
 
 echo "== setup"
-git submodule update --init --recursive
+git -C "$ROOT" submodule update --init --recursive
 rm -rf "$OUT" build/miyoo build/miyoo-test build/host-test build/tests && mkdir -p "$OUT"
 docker build -q --platform linux/arm/v7 -t "$ARM_IMAGE" -f tests/arm-runner.Dockerfile tests >/dev/null \
     || { echo "could not build $ARM_IMAGE"; exit 1; }
@@ -73,7 +74,7 @@ check "dist/ layout" in_toolchain "make -s dist GAMES=$FIXTURES"
 echo "== device binary"
 in_toolchain "file build/miyoo/tinybit; readelf -hd build/miyoo/tinybit; readelf -V build/miyoo/tinybit" > "$OUT/elf.txt" 2>&1
 check "32-bit ARM, hard-float" grep -q "ld-linux-armhf.so.3" "$OUT/elf.txt"
-needed=$(grep NEEDED "$OUT/elf.txt" | sed 's/.*\[\(.*\)\]/\1/' | sort | tr '\n' ' ')
+needed=$(grep NEEDED "$OUT/elf.txt" | sed 's/.*\[\(.*\)\]/\1/' | LC_ALL=C sort | tr '\n' ' ')
 check "links only SDL 1.2 + libc ($needed)" \
     test "$needed" = "libSDL-1.2.so.0 libc.so.6 libm.so.6 libpthread.so.0 "
 glibc=$(grep -oE "GLIBC_[0-9.]+" "$OUT/elf.txt" | sort -uV | tail -1)

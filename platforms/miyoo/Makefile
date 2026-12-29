@@ -11,7 +11,8 @@
 PLATFORM ?= miyoo
 TEST     ?= 0
 
-ENGINE := src/tinybit
+# The engine and games are shared by all platforms in this repo
+ENGINE := ../../lib
 
 ENGINE_SRC := \
 	$(ENGINE)/tinybit.c $(ENGINE)/lua_pool.c $(ENGINE)/cartridge.c \
@@ -60,7 +61,7 @@ ENGINE_CFLAGS := $(CFLAGS_COMMON) -w
 LDLIBS        := $(SDL_LIB) -lm -lpthread
 
 APP_OBJ    := $(APP_SRC:%.c=$(BUILD)/%.o)
-ENGINE_OBJ := $(ENGINE_SRC:%.c=$(BUILD)/%.o)
+ENGINE_OBJ := $(ENGINE_SRC:$(ENGINE)/%.c=$(BUILD)/engine/%.o)
 
 .PHONY: all host test dist clean
 
@@ -75,7 +76,7 @@ ifneq ($(TEST),1)
 	$(STRIP) $@
 endif
 
-$(BUILD)/src/tinybit/%.o: src/tinybit/%.c
+$(BUILD)/engine/%.o: $(ENGINE)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(ENGINE_CFLAGS) -c $< -o $@
 

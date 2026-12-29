@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 #include "cartridge_io.h"
 
 void load_game(char* path) {

@@ -1,6 +1,6 @@
 import type { ScoreKind } from './scoreLinks';
 
-// Engine-side limits from src/tinybit/audio.c. Kept here as the single source
+// Engine-side limits from lib/audio.c. Kept here as the single source
 // of truth for the editor — if the engine ever bumps these the editor reads
 // the new values from here.
 export const MUSIC_MAX_NOTES = 400;

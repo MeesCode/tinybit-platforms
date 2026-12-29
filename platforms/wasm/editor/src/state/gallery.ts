@@ -31,7 +31,7 @@ const defaultFetcher: CartridgeFetcher = async (url) => {
 };
 
 const defaultModules = import.meta.glob<string>(
-    '../cartridges/*.tb.png',
+    '@games/*.tb.png',
     { query: '?url', import: 'default' },
 );
 

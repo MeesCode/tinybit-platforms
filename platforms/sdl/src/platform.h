@@ -1,7 +1,7 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 
 extern struct TinyBitMemory tb_mem;
 

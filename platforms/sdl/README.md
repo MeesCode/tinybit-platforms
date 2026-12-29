@@ -30,44 +30,35 @@ SDL2 development libraries are included in the repository.
 
 ### Building
 
-1. Clone the repository with submodules:
+From the repo root, `make sdl` (or `make run` to also start it). By hand:
+
 ```bash
-git clone --recursive https://github.com/MeesCode/tinybit-sdl.git
-cd tinybit-sdl
+git submodule update --init --recursive   # lib/ABC-parser
+cmake -S platforms/sdl -B platforms/sdl/build
+cmake --build platforms/sdl/build
 ```
 
-2. If you forgot `--recursive`, initialize submodules:
-```bash
-git submodule init
-git submodule update --recursive
-```
-
-3. Build with CMake:
-```bash
-mkdir build && cd build
-cmake ..
-cmake --build .
-```
+The engine is the shared `lib/` at the repo root.
 
 ### Running
 
 #### Launch Game Selector
 ```bash
-./build/tinybit
+cd platforms/sdl/build
+./tinybit
 ```
 
-The selector lists the cartridges in `games/`, a submodule with the shared
-games ([tinybit-games](https://github.com/MeesCode/tinybit-games)). Get the
-latest with `git submodule update --remote games`.
+Run it from the build folder: the selector lists the cartridges in `./games/`,
+which the build fills with a copy of the shared `games/` at the repo root.
 
 #### Play a Specific Game
 ```bash
-./build/tinybit games/Flappy_Bird.tb.png
+./tinybit games/Flappy_Bird.tb.png
 ```
 
 #### Create a Cartridge
 ```bash
-./build/tinybit -c spritesheet.png script.lua cover.png output.tb.png
+./tinybit -c spritesheet.png script.lua cover.png output.tb.png
 ```
 
 ## System Specifications
@@ -205,14 +196,14 @@ end
 3. **Design Cover**: Create a 128x128 pixel cover image PNG
 4. **Export Cartridge**:
    ```bash
-   ./build/tinybit -c spritesheet.png script.lua cover.png game.tb.png
+   ./tinybit -c spritesheet.png script.lua cover.png game.tb.png
    ```
 
 The cartridge format embeds the spritesheet and script data in the least significant bits of the cartridge PNG, while the cover image is overlaid on top for visual identification.
 
 ## TinyBit Core C API
 
-The TinyBit library can be embedded in any C project. See [src/tinybit/README.md](src/tinybit/README.md) for the full library documentation.
+The TinyBit library can be embedded in any C project. See [lib/README.md](../../lib/README.md) for the full library documentation.
 
 ```c
 // Initialize system

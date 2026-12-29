@@ -4,8 +4,13 @@
 # Stage 1: build the Rust crate to a wasm32-wasip1 module.
 #
 # build.rs auto-downloads wasi-sdk-25 (~150 MB) via curl + tar on first run,
-# then drives cc-rs to compile the bundled C engine (the src/tinybit/ submodule
-# must already be checked out on the host — it is COPYed in with src/).
+# then drives cc-rs to compile the shared C engine in lib/ (its ABC-parser
+# submodule must already be checked out on the host).
+#
+# The build context is the repo root, so lib/ and games/ are available:
+#   docker build -f platforms/wasm/Dockerfile .
+# The layout below the repo root is kept, so the relative paths in build.rs
+# (../../lib) and the editor (../../../games) work unchanged.
 # ---------------------------------------------------------------------------
 # Rust is PINNED to 1.95.0, the toolchain that produced the last known-good module.
 #
@@ -26,7 +31,7 @@ RUN apt-get update \
 # too so a missing toolchain file never silently skips it.
 RUN rustup target add wasm32-wasip1
 
-WORKDIR /build
+WORKDIR /build/platforms/wasm
 
 # lib.rs declares `extern "C" { fn js_gamecount(); fn js_gameload(); }` — these
 # are host (browser) callbacks with no definition in the module. For the wasm
@@ -36,9 +41,10 @@ WORKDIR /build
 # the host-compiled build.rs and break its GNU-linker step.
 ENV CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="-C link-args=--import-undefined"
 
-COPY rust-toolchain.toml Cargo.toml Cargo.lock build.rs ./
-COPY src/ ./src/
-COPY assets/ ./assets/
+COPY lib/ /build/lib/
+COPY platforms/wasm/rust-toolchain.toml platforms/wasm/Cargo.toml platforms/wasm/Cargo.lock platforms/wasm/build.rs ./
+COPY platforms/wasm/src/ ./src/
+COPY platforms/wasm/assets/ ./assets/
 
 RUN cargo build --target wasm32-wasip1 --release
 
@@ -63,18 +69,20 @@ RUN apt-get update \
         librsvg2-dev \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+WORKDIR /repo/platforms/wasm/editor
 
 # Install dependencies first so the (slow) npm ci layer is cached independently
 # of editor source changes.
-COPY editor/package.json editor/package-lock.json ./
+COPY platforms/wasm/editor/package.json platforms/wasm/editor/package-lock.json ./
 RUN npm ci
 
-COPY editor/ ./
+# The gallery bundles the shared cartridges from games/ at the repo root.
+COPY games/ /repo/games/
+COPY platforms/wasm/editor/ ./
 
 # Drop in the freshly built wasm module so Vite bundles/serves it from public/.
 # (Rust is pinned above — see the wasm-builder stage for why.)
-COPY --from=wasm-builder /build/target/wasm32-wasip1/release/tinybit_wasm.wasm ./public/tinybit_wasm.wasm
+COPY --from=wasm-builder /build/platforms/wasm/target/wasm32-wasip1/release/tinybit_wasm.wasm ./public/tinybit_wasm.wasm
 
 RUN npm run build
 

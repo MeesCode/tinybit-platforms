@@ -6,7 +6,7 @@
 #include <string.h>
 #include <strings.h>
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 #include "games.h"
 #include "platform.h"
 

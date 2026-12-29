@@ -18,11 +18,7 @@ see or change it. The engine is [tinybit-lib](https://github.com/MeesCode/tinybi
 | `Snake.tb.png` | Snake |
 | `Tetris.tb.png` | Tetris |
 
-This repository is a git submodule of:
-
-* [tinybit-sdl](https://github.com/MeesCode/tinybit-sdl) (SDL2, desktop): `games/`
-* [tinybit-wasm](https://github.com/MeesCode/tinybit-wasm) (browser): `editor/src/cartridges/`
-* [tinybit-miyoo](https://github.com/MeesCode/tinybit-miyoo) (Miyoo Mini+, Onion OS): `games/`
-
-To add a game, drop the `.tb.png` here, commit and push, then update the
-submodule in each front end (`git submodule update --remote <path>`).
+Every platform in this repo uses this folder: the SDL build copies it next to
+its binary, the browser editor's gallery and the Miyoo SD card layout bundle
+it, and the Pico reads games from its SD card. To add a game, drop the
+`.tb.png` here and add a row to the table above.

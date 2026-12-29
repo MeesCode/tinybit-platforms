@@ -4,12 +4,12 @@
 > **This platform implementation was vibecoded.** The Miyoo front end in
 > `src/` (video, audio, resampler, input, packaging and tests) was written by
 > an AI assistant (Claude) and tested in Docker and on one device. It has not
-> been reviewed line by line. The TinyBit engine itself (`src/tinybit`) is
-> unchanged.
+> been reviewed line by line. The TinyBit engine itself (`lib/` at the repo
+> root) is unchanged.
 
 A Miyoo Mini / Mini+ front end for the [TinyBit](https://github.com/MeesCode/tinybit-lib)
 engine. It runs the TinyBit game selector and `.tb.png` cartridges on Onion OS.
-The engine is used unchanged as a git submodule (`src/tinybit`); everything
+The engine is the shared `lib/` at the repo root, used unchanged; everything
 device-specific lives in `src/`.
 
 | File | What it does |
@@ -20,9 +20,8 @@ device-specific lives in `src/`.
 | `src/main.c` | entry point: selector, or a single cartridge from the command line |
 | `src/test_hooks.c` | scripted input and screenshots, only in test builds |
 
-The games come from [tinybit-games](https://github.com/MeesCode/tinybit-games),
-a submodule at `games/` shared with the SDL and wasm front ends. `dist/` and the
-tests use them.
+The games come from the shared `games/` folder at the repo root. `dist/` and
+the tests use them.
 
 ## Build
 

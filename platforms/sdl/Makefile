@@ -4,15 +4,15 @@ SDL_LDFLAGS := $(shell sdl2-config --libs)
 
 # Compiler and flags
 CC = gcc
-CFLAGS = $(SDL_CFLAGS) -Wall -Isrc/ -Iinclude/ -Ilua/
+CFLAGS = $(SDL_CFLAGS) -Wall -Isrc/ -Iinclude/ -I../../lib -I../../lib/lua -I../../lib/pngle -I../../lib/ABC-parser -DPNGLE_STATIC_ALLOC -DPNGLE_NO_GAMMA_CORRECTION -DMINIZ_NO_MALLOC
 LDFLAGS = $(SDL_LDFLAGS) -lm -lSDL2 -lSDL2_image 
 
 # Directories
 SRCDIR = src
-LUADIR = src/tinybit/lua
-ABCDIR = src/tinybit/ABC-parser
-TBDIR = src/tinybit
-PNGDIR = src/tinybit/pngle
+LUADIR = ../../lib/lua
+ABCDIR = ../../lib/ABC-parser
+TBDIR = ../../lib
+PNGDIR = ../../lib/pngle
 INCDIR = include
 BINDIR = bin
 ASSETDIR = assets

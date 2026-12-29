@@ -33,8 +33,8 @@ project(tinybit C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
-# Add TinyBit library
-add_subdirectory(TinyBit-lib)
+# Add the TinyBit library, shared by all platforms in this repo
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../lib tinybit_lib)
 
 # Add SD library
 add_subdirectory(no-OS-FatFS-SD-SDIO-SPI-RPi-Pico)

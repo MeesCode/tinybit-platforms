@@ -5,9 +5,10 @@ the user-facing docs; this file is the working notes.
 
 ## Rules
 
-- **Never modify `src/tinybit`** (TinyBit-lib submodule, with the nested
-  ABC-parser). All device code lives in `src/`. If a lib change ever seems
-  necessary, don't make it: report what and why to the user.
+- **Never modify the engine** (`lib/` at the repo root, shared by every
+  platform, with the ABC-parser submodule). All device code lives in `src/`.
+  If a lib change ever seems necessary, don't make it: report what and why to
+  the user.
 - Only the launcher + games; no cartridge packaging tools.
 - Start restarts the engine into the selector. That is intentional, including
   the Lua error when a game launched from Onion's list is restarted (Onion
@@ -35,9 +36,10 @@ scripts/test.sh                     # full suite, ~5 min; must end "all tests pa
   makes it real time; 0 runs as fast as possible).
 - Device binary must link only libSDL-1.2, libc, libm, libpthread and need
   glibc <= 2.28 (checked by test.sh).
-- `games/` is the shared cartridge repo (submodule
-  MeesCode/tinybit-games, also used by the SDL and wasm front ends). Tests
-  run every cartridge in it. Update with `git submodule update --remote games`.
+- The cartridges are the shared `games/` at the repo root (also used by the
+  SDL, wasm and Pico front ends). Tests run every cartridge in it.
+- Docker runs mount the repo root (lib/ and games/ live outside this folder)
+  and work in `/work/platforms/miyoo`.
 
 ## Device facts (learned the hard way)
 

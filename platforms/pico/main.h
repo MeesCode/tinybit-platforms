@@ -2,9 +2,9 @@
 #define MAIN_H
 
 #include <stdbool.h>
-#include "TinyBit-lib/tinybit.h"
-#include "TinyBit-lib/cartridge.h"
-#include "TinyBit-lib/memory.h"
+#include "tinybit.h"
+#include "cartridge.h"
+#include "memory.h"
 
 // TinyBit memory and state
 extern struct TinyBitMemory tb_mem;

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 #include "test_hooks.h"
 
 #define MAX_STEPS 64

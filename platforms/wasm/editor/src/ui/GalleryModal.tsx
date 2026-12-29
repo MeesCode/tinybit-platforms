@@ -76,7 +76,7 @@ function renderReady(
     if (s.entries.length === 0 && s.failures.length === 0) {
         return (
             <div style={emptyStyle}>
-                <div>No cartridges in <code>editor/src/cartridges/</code>.</div>
+                <div>No cartridges in <code>games/</code>.</div>
                 <div>Drop <code>.tb.png</code> files there to populate the gallery.</div>
             </div>
         );

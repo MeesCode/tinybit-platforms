@@ -11,7 +11,7 @@
 #include <time.h>
 #include <errno.h>
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 #include "platform.h"
 #include "cartridge_io.h"
 #include "games.h"

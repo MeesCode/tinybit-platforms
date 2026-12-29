@@ -1,6 +1,8 @@
 services:
   tinybit:
-    build: .
+    build:
+      context: ../..
+      dockerfile: platforms/wasm/Dockerfile
     container_name: tinybit
     ports:
       - "4173:4173"

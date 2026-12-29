@@ -2,7 +2,7 @@
 
 A Rust + WebAssembly wrapper around the [tinybit](https://github.com/MeesCode/tinybit-lib) virtual console, plus a browser-based editor that lets you write Lua, attach a 128×128 spritesheet, and play the result in-page.
 
-The C engine (Lua VM, PNG decoder, ABC audio parser) is consumed unmodified as a git submodule. Both Rust and the C engine compile to `wasm32-wasip1` via wasi-sdk; no `wasm-bindgen` or `wasm-pack` are involved.
+The C engine (Lua VM, PNG decoder, ABC audio parser) is the shared `lib/` at the repo root. Both Rust and the C engine compile to `wasm32-wasip1` via wasi-sdk; no `wasm-bindgen` or `wasm-pack` are involved.
 
 See `docs/superpowers/specs/2026-05-10-tinybit-wasm-design.md` for the player design, `docs/superpowers/specs/2026-05-11-tb-encoder-design.md` for the encoder design, and `docs/superpowers/specs/2026-05-11-editor-ui-design.md` for the browser editor.
 
@@ -80,8 +80,8 @@ Loads the built `.wasm` in Node, supplies a 40-line WASI shim, feeds a real `fla
 
 ## Layout
 
-- `src/tinybit/` — git submodule, C engine, untouched
-- `editor/src/cartridges/` — git submodule ([tinybit-games](https://github.com/MeesCode/tinybit-games)), the gallery cartridges shared with the SDL and Miyoo front ends; update with `git submodule update --remote editor/src/cartridges`
+- `../../lib/` — the C engine, shared by every platform
+- `../../games/` — the gallery cartridges, shared by every platform (imported in the editor as `@games`)
 - `src/lib.rs` — Rust wrapper, raw `extern "C"` exports for JS (player + encoder)
 - `src/bindings.rs` — hand-written FFI declarations for the C library
 - `src/encoder/` — pure-Rust cartridge encoder modules

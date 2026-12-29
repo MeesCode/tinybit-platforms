@@ -4,8 +4,9 @@ project(tinybit C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-# --- TinyBit library (interface lib from subdir) ---
-add_subdirectory(src/tinybit)
+# --- TinyBit library and games, shared by all platforms in this repo ---
+set(TINYBIT_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+add_subdirectory(${TINYBIT_ROOT}/lib ${CMAKE_CURRENT_BINARY_DIR}/lib)
 
 # --- Find SDL2 and SDL2_image ---
 if(WIN32)
@@ -39,10 +40,14 @@ else()
     target_link_libraries(tinybit PRIVATE ${SDL2_LINK_LIBRARIES} ${SDL2_IMAGE_LINK_LIBRARIES} m)
 endif()
 
-# --- Copy assets to build directory ---
+# --- Copy assets and the shared games next to the binary ---
+# (the selector lists ./games/ relative to the working directory)
+file(GLOB TINYBIT_GAMES ${TINYBIT_ROOT}/games/*.tb.png)
 add_custom_command(TARGET tinybit POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-    ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:tinybit>/assets
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:tinybit>/assets
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:tinybit>/games
+    COMMAND ${CMAKE_COMMAND} -E copy ${TINYBIT_GAMES} $<TARGET_FILE_DIR:tinybit>/games
 )
 
 # --- Install ---

@@ -1,0 +1,30 @@
+# Used for `docker build -f platforms/wasm/Dockerfile .` from the repo root
+# (BuildKit picks up <Dockerfile>.dockerignore). Paths are relative to the root.
+
+# VCS — .git dirs/files (incl. the ABC-parser gitlink) are not needed by the build.
+**/.git
+.gitmodules
+
+# The other platforms aren't part of this image.
+platforms/sdl
+platforms/pico
+platforms/miyoo
+
+# Dependency + build outputs (regenerated inside the image).
+**/node_modules
+platforms/wasm/target
+platforms/wasm/editor/dist
+platforms/wasm/editor/.vite
+
+# Test artifacts.
+platforms/wasm/editor/test-results
+platforms/wasm/editor/playwright-report
+
+# Editor build output served by Vite is regenerated from stage 1.
+platforms/wasm/editor/public/tinybit_wasm.wasm
+
+# Misc local/tooling files irrelevant to the build.
+**/.superpowers
+**/.claude
+platforms/wasm/docs
+platforms/wasm/scripts

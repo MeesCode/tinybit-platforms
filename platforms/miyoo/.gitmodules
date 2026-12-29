@@ -1,6 +1,0 @@
-[submodule "src/tinybit"]
-	path = src/tinybit
-	url = https://github.com/MeesCode/tinybit-lib.git
-[submodule "games"]
-	path = games
-	url = https://github.com/MeesCode/tinybit-games.git

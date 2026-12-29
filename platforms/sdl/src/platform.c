@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <stdint.h>
 
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 #include "platform.h"
 
 static SDL_Renderer* renderer;

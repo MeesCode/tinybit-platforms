@@ -2,7 +2,7 @@
 #define PLATFORM_H
 
 #include <stdbool.h>
-#include "tinybit/tinybit.h"
+#include "tinybit.h"
 
 extern struct TinyBitMemory tb_mem;
 
