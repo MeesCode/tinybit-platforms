@@ -150,7 +150,8 @@ enum TinyBitButton {
 Games access TinyBit features through Lua functions:
 
 ### Graphics
-- `cls()` - Clear the display
+- `cls([color])` - Clear the display, or fill it with a color
+- `camera(x, y)` - Offset everything drawn afterwards (sprites, shapes, pixels, text) by (x, y); `camera()` resets it to (0, 0)
 - `sprite(n, x, y)` - Draw the n-th 8x8 spritesheet cell at (x, y). The 128x128 spritesheet has 16 cells per row, so n is in [0, 255] (n = row * 16 + col).
 - `sprite(sx, sy, sw, sh, dx, dy, dw, dh [, rotation])` - Draw an arbitrary spritesheet region with optional rotation
 - `duplicate(sx, sy, sw, sh, dx, dy, dw, dh [, rotation])` - Copy display region

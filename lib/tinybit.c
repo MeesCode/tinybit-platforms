@@ -136,7 +136,7 @@ bool tinybit_start(){
 bool tinybit_restart(){
     lua_close(L);
     L = lua_pool_newstate();
-    draw_cls();
+    draw_cls(0);
     return tinybit_start();
 }
 

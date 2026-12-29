@@ -16,6 +16,8 @@ typedef enum {
 // Pixel format: uint16_t where low byte = RRRRGGGG, high byte = BBBBAAAA
 extern uint16_t fillColor;
 
+extern int cameraX;
+extern int cameraY;
 
 // Pack RGBA components (8-bit each, upper 4 bits used) into a RGBA4444 pixel
 static inline uint16_t pack_color(int r, int g, int b, int a) {
@@ -34,13 +36,13 @@ void draw_oval(int x, int y, int w, int h);
 void set_stroke(int width, uint16_t color);
 void set_stroke_width(int width);
 void set_fill(uint16_t color);
-void draw_pixel(int x, int y);
+void set_camera(int x, int y);
 void pset(int x, int y, uint16_t color);
 uint16_t pget(int x, int y);
 void sset(int x, int y, uint16_t color);
 uint16_t sget(int x, int y);
 void draw_line(int x1, int y1, int x2, int y2);
-void draw_cls();
+void draw_cls(uint16_t color);
 #define MAX_POLYGON_POINTS 32
 void poly_add(int x, int y);
 void poly_clear();

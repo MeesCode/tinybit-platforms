@@ -12,13 +12,15 @@
 uint16_t fillColor = 0;
 static uint16_t strokeColor = 0;
 static int strokeWidth = 0;
+int cameraX;
+int cameraY;
 
 typedef struct {
     int x, y;
 } Point;
 
-static Point polygon_points[MAX_POLYGON_POINTS];
-static int polygon_point_count = 0;
+static Point polygonPoints[MAX_POLYGON_POINTS];
+static int polygonPointCount = 0;
 
 static const int sin_table[] = {
     0, 1143, 2287, 3429, 4571, 5711, 6850, 7986, 9120, 10252, 11380,
@@ -37,7 +39,9 @@ void graphics_init() {
     fillColor = 0;
     strokeColor = 0;
     strokeWidth = 0;
-    polygon_point_count = 0;
+    polygonPointCount = 0;
+    cameraX = 0;
+    cameraY = 0;
 }
 
 // Fast sine approximation using lookup table
@@ -107,6 +111,9 @@ void draw_sprite(int sourceX, int sourceY, int sourceW, int sourceH, int targetX
         src_buf = tinybit_memory->display;
     }
 
+    targetX += cameraX;
+    targetY += cameraY;
+
     int clipStartX = targetX < 0 ? -targetX : 0;
     int clipStartY = targetY < 0 ? -targetY : 0;
     int clipEndX = (targetX + targetW > TB_SCREEN_WIDTH) ? TB_SCREEN_WIDTH - targetX : targetW;
@@ -171,6 +178,9 @@ void draw_sprite_rotated(int sourceX, int sourceY, int sourceW, int sourceH, int
     int expandX = (expandedW - targetW) >> 1;
     int expandY = (expandedH - targetH) >> 1;
 
+    targetX += cameraX;
+    targetY += cameraY;
+
     int clipStartX = (targetX - expandX) < 0 ? -(targetX - expandX) : 0;
     int clipStartY = (targetY - expandY) < 0 ? -(targetY - expandY) : 0;
     int clipEndX = (targetX - expandX + expandedW > TB_SCREEN_WIDTH) ? TB_SCREEN_WIDTH - (targetX - expandX) : expandedW;
@@ -213,6 +223,10 @@ void draw_sprite_rotated(int sourceX, int sourceY, int sourceW, int sourceH, int
 
 // Draw a rectangle with optional stroke and fill
 void draw_rect(int x, int y, int w, int h) {
+
+    x += cameraX;
+    y += cameraY;
+     
     if (w <= 0 || h <= 0) return;
 
     // visible region in screen space
@@ -247,6 +261,9 @@ void draw_rect(int x, int y, int w, int h) {
 
 // Draw an oval with optional stroke and fill
 void draw_oval(int x, int y, int w, int h) {
+    x += cameraX;
+    y += cameraY;
+
     int rx = w >> 1;
     int ry = h >> 1;
     int rx2 = rx * rx;
@@ -318,17 +335,16 @@ void set_fill(uint16_t color) {
     fillColor = color;
 }
 
-// Draw a single pixel at specified coordinates
-void draw_pixel(int x, int y) {
-    if (x < 0 || x >= TB_SCREEN_WIDTH || y < 0 || y >= TB_SCREEN_HEIGHT) {
-        return;
-    }
-    uint16_t* display = tinybit_memory->display;
-    blend(&display[y * TB_SCREEN_WIDTH + x], fillColor);
+// Set camera location
+void set_camera(int x, int y) {
+    cameraX = x;
+    cameraY = y;
 }
 
 // Set a pixel at specified coordinates to a specific color
 void pset(int x, int y, uint16_t color) {
+    x += cameraX;
+    y += cameraY;
     if (x < 0 || x >= TB_SCREEN_WIDTH || y < 0 || y >= TB_SCREEN_HEIGHT) {
         return;
     }
@@ -338,6 +354,8 @@ void pset(int x, int y, uint16_t color) {
 
 // Get the color of a pixel at specified coordinates
 uint16_t pget(int x, int y) {
+    x += cameraX;
+    y += cameraY;
     if (x < 0 || x >= TB_SCREEN_WIDTH || y < 0 || y >= TB_SCREEN_HEIGHT) {
         return 0;
     }
@@ -366,6 +384,11 @@ uint16_t sget(int x, int y) {
 // Draw a line between two points using Bresenham's algorithm
 void draw_line(int x1, int y1, int x2, int y2) {
     if (strokeWidth <= 0) return;
+
+    x1 += cameraX;
+    y1 += cameraY;
+    x2 += cameraX;
+    y2 += cameraY;
 
     uint16_t* display = tinybit_memory->display;
 
@@ -410,37 +433,48 @@ void draw_line(int x1, int y1, int x2, int y2) {
     }
 }
 
-// Clear the display buffer (set all pixels to black/transparent)
-void draw_cls() {
-    memset(tinybit_memory->display, 0, sizeof(tinybit_memory->display));
+// Fill the display with a color (0 = transparent black, the plain cls())
+void draw_cls(uint16_t color) {
+    uint16_t* display = tinybit_memory->display;
+    if (color == 0) {
+        memset(display, 0, sizeof(tinybit_memory->display));
+        return;
+    }
+    // memset only repeats a single byte, so fill whole 16-bit pixels
+    for (int i = 0; i < TB_SCREEN_WIDTH * TB_SCREEN_HEIGHT; i++) {
+        display[i] = color;
+    }
 }
 
 // Add a point to the polygon vertex list
 void poly_add(int x, int y) {
-    if (polygon_point_count < MAX_POLYGON_POINTS) {
-        polygon_points[polygon_point_count].x = x;
-        polygon_points[polygon_point_count].y = y;
-        polygon_point_count++;
+    if (polygonPointCount < MAX_POLYGON_POINTS) {
+        polygonPoints[polygonPointCount].x = x;
+        polygonPoints[polygonPointCount].y = y;
+        polygonPointCount++;
     }
 }
 
 // Clear the polygon vertex list
 void poly_clear() {
-    polygon_point_count = 0;
+    polygonPointCount = 0;
 }
 
 // Draw a filled polygon using the current vertex list with optional stroke
 void draw_polygon() {
-    if (polygon_point_count < 3) return;
+    if (polygonPointCount < 3) return;
 
     uint16_t* display = tinybit_memory->display;
 
-    int minY = polygon_points[0].y;
-    int maxY = polygon_points[0].y;
+    // The points stay in game coordinates: the fill adds the camera offset
+    // itself, and the outline goes through draw_line(), which adds it too
+    int minY = polygonPoints[0].y + cameraY;
+    int maxY = minY;
 
-    for (int i = 1; i < polygon_point_count; i++) {
-        if (polygon_points[i].y < minY) minY = polygon_points[i].y;
-        if (polygon_points[i].y > maxY) maxY = polygon_points[i].y;
+    for (int i = 1; i < polygonPointCount; i++) {
+        int py = polygonPoints[i].y + cameraY;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
     }
 
     if (minY >= TB_SCREEN_HEIGHT || maxY < 0) return;
@@ -455,14 +489,14 @@ void draw_polygon() {
         int intersections[MAX_POLYGON_POINTS];
         int intersectionCount = 0;
 
-        for (int i = 0; i < polygon_point_count; i++) {
-            int j = (i + 1) % polygon_point_count;
-            int y1 = polygon_points[i].y;
-            int y2 = polygon_points[j].y;
+        for (int i = 0; i < polygonPointCount; i++) {
+            int j = (i + 1) % polygonPointCount;
+            int y1 = polygonPoints[i].y + cameraY;
+            int y2 = polygonPoints[j].y + cameraY;
 
             if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) {
-                int x1 = polygon_points[i].x;
-                int x2 = polygon_points[j].x;
+                int x1 = polygonPoints[i].x + cameraX;
+                int x2 = polygonPoints[j].x + cameraX;
                 int x = x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
                 intersections[intersectionCount++] = x;
             }
@@ -494,10 +528,10 @@ void draw_polygon() {
     }
 
     if (strokeWidth > 0) {
-        for (int i = 0; i < polygon_point_count; i++) {
-            int j = (i + 1) % polygon_point_count;
-            draw_line(polygon_points[i].x, polygon_points[i].y,
-                     polygon_points[j].x, polygon_points[j].y);
+        for (int i = 0; i < polygonPointCount; i++) {
+            int j = (i + 1) % polygonPointCount;
+            draw_line(polygonPoints[i].x, polygonPoints[i].y,
+                     polygonPoints[j].x, polygonPoints[j].y);
         }
     }
 }

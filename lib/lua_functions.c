@@ -25,6 +25,7 @@ static int lua_millis(lua_State* L);
 static int lua_random(lua_State* L);
 static int lua_stroke(lua_State* L);
 static int lua_fill(lua_State* L);
+static int lua_camera(lua_State* L);
 static int lua_rect(lua_State* L);
 static int lua_line(lua_State* L);
 static int lua_oval(lua_State* L);
@@ -150,6 +151,8 @@ void lua_setup(lua_State* L) {
     lua_setglobal(L, "stroke");
     lua_pushcfunction(L, lua_fill);
     lua_setglobal(L, "fill");
+    lua_pushcfunction(L, lua_camera);
+    lua_setglobal(L, "camera");
     lua_pushcfunction(L, lua_rect);
     lua_setglobal(L, "rect");
     lua_pushcfunction(L, lua_oval);
@@ -377,6 +380,23 @@ static int lua_fill(lua_State* L) {
 
     uint16_t color = (uint16_t)luaL_checkinteger(L, 1);
     set_fill(color);
+    return 0;
+}
+
+// Lua function: camera(x, y) - set the camera position
+static int lua_camera(lua_State* L) {
+    if (lua_gettop(L) != 2 && lua_gettop(L) != 0) {
+        return 0;
+    }
+
+    if (lua_gettop(L) == 0) {
+        set_camera(0,0);
+        return 0;
+    } 
+
+    int x = (int)luaL_checknumber(L, 1);
+    int y = (int)luaL_checknumber(L, 2);
+    set_camera(x,y);
     return 0;
 }
 
@@ -649,9 +669,19 @@ static int lua_btnp(lua_State* L) {
     return 1;
 }
 
-// Lua function to clear the display
+// Lua function to clear the display with a color, defaults to black
 static int lua_cls(lua_State* L) {
-    draw_cls();
+    if (lua_gettop(L) > 1) {
+        return 0;
+    }
+
+    uint16_t color = 0;
+
+    if (lua_gettop(L) == 1) {
+        color = (uint16_t)luaL_checkinteger(L, 1);
+    }
+
+    draw_cls(color);
     return 0;
 }
 
