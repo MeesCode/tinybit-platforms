@@ -1,13 +1,19 @@
 # CLAUDE.md
 
-TinyBit monorepo: the engine, the games and every platform. See README.md for
+tinybit-platforms: the TinyBit engine (as a submodule), the games and every
+platform. See README.md for
 the layout and build commands; each `platforms/*/` folder has its own
 CLAUDE.md or README with platform details.
 
 - `lib/` (engine) and `games/` (cartridges) are shared: every platform compiles
   `lib/` directly and reads `games/`. Never copy them into a platform folder.
   After an engine change, build all platforms (`make all`).
-- The only submodule is `lib/ABC-parser`.
+- `lib/` is a submodule (MeesCode/tinybit-lib, branch `main`) with its own
+  submodule `lib/ABC-parser`. Engine changes are committed inside `lib/` and
+  then get a pointer-bump commit here. Before committing in `lib/`, make sure
+  it is on `main`, not a detached HEAD. Don't run a plain
+  `git submodule update` while lib has newer commits: it detaches lib back to
+  the recorded commit.
 - Many files in `lib/` use CRLF line endings; keep each file's style.
 - Builds: `make sdl` (native CMake), `make wasm` / `make pico` / `make miyoo`
   (Docker), `make editor` (wasm + Vite dev server), `make test`.

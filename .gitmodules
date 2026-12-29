@@ -1,3 +1,4 @@
-[submodule "lib/ABC-parser"]
-	path = lib/ABC-parser
-	url = https://github.com/MeesCode/ABC-parser.git
+[submodule "lib"]
+	path = lib
+	url = https://github.com/MeesCode/tinybit-lib.git
+	branch = main

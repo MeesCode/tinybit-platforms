@@ -33,7 +33,7 @@ fn require_engine() {
     let parser = PathBuf::from(ENGINE).join("ABC-parser").join("abc_parser.c");
     if !parser.exists() {
         panic!(
-            "ABC-parser submodule missing at lib/ABC-parser/. Run:\n\
+            "lib submodule (or its ABC-parser) missing at lib/. Run:\n\
              \tgit submodule update --init --recursive"
         );
     }

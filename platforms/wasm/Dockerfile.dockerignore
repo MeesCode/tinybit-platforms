@@ -1,7 +1,7 @@
 # Used for `docker build -f platforms/wasm/Dockerfile .` from the repo root
 # (BuildKit picks up <Dockerfile>.dockerignore). Paths are relative to the root.
 
-# VCS — .git dirs/files (incl. the ABC-parser gitlink) are not needed by the build.
+# VCS — .git dirs/files (incl. the submodule .git files) are not needed by the build.
 **/.git
 .gitmodules
 

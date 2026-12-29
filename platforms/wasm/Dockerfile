@@ -4,8 +4,8 @@
 # Stage 1: build the Rust crate to a wasm32-wasip1 module.
 #
 # build.rs auto-downloads wasi-sdk-25 (~150 MB) via curl + tar on first run,
-# then drives cc-rs to compile the shared C engine in lib/ (its ABC-parser
-# submodule must already be checked out on the host).
+# then drives cc-rs to compile the shared C engine in lib/ (the lib submodule
+# and its ABC-parser must already be checked out on the host).
 #
 # The build context is the repo root, so lib/ and games/ are available:
 #   docker build -f platforms/wasm/Dockerfile .

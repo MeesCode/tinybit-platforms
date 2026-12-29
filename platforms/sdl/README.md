@@ -33,7 +33,7 @@ SDL2 development libraries are included in the repository.
 From the repo root, `make sdl` (or `make run` to also start it). By hand:
 
 ```bash
-git submodule update --init --recursive   # lib/ABC-parser
+git submodule update --init --recursive   # lib/ and its ABC-parser
 cmake -S platforms/sdl -B platforms/sdl/build
 cmake --build platforms/sdl/build
 ```

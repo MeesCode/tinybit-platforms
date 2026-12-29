@@ -1,12 +1,12 @@
-# TinyBit
+# tinybit-platforms
 
 TinyBit is a small virtual console: 128×128 pixels, Lua scripting, ABC music,
 and games stored as `.tb.png` cartridges. This repository holds the engine, the
 games and every platform it runs on.
 
 ```
-lib/              the C engine (Lua VM, graphics, audio, cartridge loader)
-  ABC-parser/     ABC music parser, a git submodule
+lib/              the C engine, a git submodule (tinybit-lib)
+  ABC-parser/     ABC music parser, a submodule of the lib
 games/            the cartridges, shared by all platforms
 platforms/
   sdl/            desktop: Linux, macOS, Windows (SDL2)
@@ -19,10 +19,16 @@ Every platform compiles `lib/` directly and takes its games from `games/`, so a
 change to the engine or a new cartridge reaches all of them at once. Nothing is
 copied between platforms.
 
+`lib/` is the [tinybit-lib](https://github.com/MeesCode/tinybit-lib) repo as a
+submodule, tracking its `main` branch. To change the engine, commit inside
+`lib/` (check `git -C lib status` says `On branch main`), push it, then commit
+the new `lib` pointer here. `git submodule update --remote lib` pulls the
+latest lib.
+
 ## Building
 
 ```sh
-git submodule update --init --recursive   # only lib/ABC-parser
+git submodule update --init --recursive   # lib/ and its ABC-parser
 make sdl        # or: make run, to start the game selector
 make editor     # browser editor at http://localhost:5173
 make pico       # platforms/pico/build-docker/tinybit.uf2

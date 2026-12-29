@@ -55,7 +55,8 @@ in_order() {
 }
 
 echo "== setup"
-git -C "$ROOT" submodule update --init --recursive
+# init lib/ (and its ABC-parser) only if missing; never move an existing checkout
+[ -f "$ROOT/lib/ABC-parser/abc_parser.c" ] || git -C "$ROOT" submodule update --init --recursive
 rm -rf "$OUT" build/miyoo build/miyoo-test build/host-test build/tests && mkdir -p "$OUT"
 docker build -q --platform linux/arm/v7 -t "$ARM_IMAGE" -f tests/arm-runner.Dockerfile tests >/dev/null \
     || { echo "could not build $ARM_IMAGE"; exit 1; }

@@ -5,8 +5,8 @@ the user-facing docs; this file is the working notes.
 
 ## Rules
 
-- **Never modify the engine** (`lib/` at the repo root, shared by every
-  platform, with the ABC-parser submodule). All device code lives in `src/`.
+- **Never modify the engine** (`lib/` at the repo root, the tinybit-lib
+  submodule shared by every platform). All device code lives in `src/`.
   If a lib change ever seems necessary, don't make it: report what and why to
   the user.
 - Only the launcher + games; no cartridge packaging tools.

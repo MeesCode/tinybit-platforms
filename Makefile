@@ -15,8 +15,10 @@
 
 all: sdl wasm pico miyoo
 
+# Only when not checked out yet: a plain `git submodule update` would move lib/
+# off its branch back to the recorded commit, hiding newer lib commits.
 submodules:
-	git submodule update --init --recursive
+	@[ -f lib/ABC-parser/abc_parser.c ] || git submodule update --init --recursive
 
 sdl: submodules
 	cmake -S platforms/sdl -B platforms/sdl/build -DCMAKE_BUILD_TYPE=Release

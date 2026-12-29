@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 ROOT=$(cd ../.. && pwd)
 IMAGE=tinybit-pico-builder
 
-git -C "$ROOT" submodule update --init --recursive
+# init lib/ (and its ABC-parser) only if missing; never move an existing checkout
+[ -f "$ROOT/lib/ABC-parser/abc_parser.c" ] || git -C "$ROOT" submodule update --init --recursive
 docker build -q -t "$IMAGE" . >/dev/null
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT":/work -w /work/platforms/pico "$IMAGE" sh -c \
     'cmake -S . -B build-docker -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build-docker -j"$(nproc)"'
