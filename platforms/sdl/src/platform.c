@@ -1,0 +1,144 @@
+
+#ifdef _WIN32
+    #include <SDL.h>
+    #include <SDL_image.h>
+#else
+    #include <SDL2/SDL.h>
+    #include <SDL2/SDL_image.h>
+#endif
+
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdint.h>
+
+#include "tinybit/tinybit.h"
+#include "platform.h"
+
+static SDL_Renderer* renderer;
+static SDL_Window* window;
+static SDL_Texture* render_target;
+static SDL_AudioDeviceID audio_device = 0;
+static bool game_running = true;
+
+void handle_input() {
+    SDL_Event event;
+    while (SDL_PollEvent(&event));
+    const char* state = (const char*)SDL_GetKeyboardState(NULL);
+
+    if (event.type == SDL_QUIT || state[(SDL_Scancode) SDL_SCANCODE_ESCAPE] == 1) {
+        game_running = false;
+    }
+
+    tb_mem.button_input[TB_BUTTON_A] = (state[(SDL_Scancode) SDL_SCANCODE_A] == 1);
+    tb_mem.button_input[TB_BUTTON_B] = (state[(SDL_Scancode) SDL_SCANCODE_B] == 1);
+    tb_mem.button_input[TB_BUTTON_UP] = (state[(SDL_Scancode) SDL_SCANCODE_UP] == 1);
+    tb_mem.button_input[TB_BUTTON_DOWN] = (state[(SDL_Scancode) SDL_SCANCODE_DOWN] == 1);
+    tb_mem.button_input[TB_BUTTON_LEFT] = (state[(SDL_Scancode) SDL_SCANCODE_LEFT] == 1);
+    tb_mem.button_input[TB_BUTTON_RIGHT] = (state[(SDL_Scancode) SDL_SCANCODE_RIGHT] == 1);
+    tb_mem.button_input[TB_BUTTON_START] = (state[(SDL_Scancode) SDL_SCANCODE_RETURN] == 1);
+    tb_mem.button_input[TB_BUTTON_SELECT] = (state[(SDL_Scancode) SDL_SCANCODE_BACKSPACE] == 1);
+}
+
+void render_frame() {
+    SDL_SetRenderTarget(renderer, render_target);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
+    SDL_RenderClear(renderer);
+
+    uint32_t* pixels;
+    int pitch;
+    SDL_LockTexture(render_target, NULL, (void**)&pixels, &pitch);
+
+    for (int y = 0; y < 128; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            uint16_t pixel = tb_mem.display[y * TB_SCREEN_WIDTH + x];
+            uint8_t r = pixel & 0xf0;
+            uint8_t g = (pixel & 0x0f) << 4;
+            uint8_t b = (pixel >> 8) & 0xf0;
+            uint8_t a = ((pixel >> 8) & 0x0f) << 4;
+
+            pixels[y * (pitch / 4) + x] = r << 24 | g << 16 | b << 8 | a;
+        }
+    }
+
+    SDL_UnlockTexture(render_target);
+
+    SDL_SetRenderTarget(renderer, NULL);
+    SDL_RenderCopy(renderer, render_target, NULL, NULL);
+    SDL_RenderPresent(renderer);
+}
+
+void audio_init() {
+    SDL_AudioSpec desired, obtained;
+
+    SDL_memset(&desired, 0, sizeof(desired));
+    desired.freq = TB_AUDIO_SAMPLE_RATE;
+    desired.format = AUDIO_S16LSB;
+    desired.channels = 1;
+    desired.samples = TB_AUDIO_FRAME_SAMPLES;
+    desired.callback = NULL;
+
+    audio_device = SDL_OpenAudioDevice(NULL, 0, &desired, &obtained, 0);
+    if (audio_device == 0) {
+        printf("Failed to open audio device: %s\n", SDL_GetError());
+        return;
+    }
+
+    SDL_ClearQueuedAudio(audio_device);
+    SDL_PauseAudioDevice(audio_device, 0);
+}
+
+void audio_cleanup() {
+    if (audio_device != 0) {
+        SDL_CloseAudioDevice(audio_device);
+        audio_device = 0;
+    }
+}
+
+void audio_queue_frame() {
+    if (audio_device == 0) {
+        return;
+    }
+
+    if (SDL_QueueAudio(audio_device, tb_mem.audio_buffer, TB_AUDIO_FRAME_SAMPLES * sizeof(int16_t)) != 0) {
+        printf("Failed to queue audio: %s\n", SDL_GetError());
+    }
+}
+
+// Real time in milliseconds since SDL started. (clock(), used before on
+// platforms without _POSIX_C_SOURCE such as macOS, counts CPU time instead,
+// which barely advances while a frame waits, so millis() and sleep() ran slow.)
+int get_ticks_ms() {
+    return (int)SDL_GetTicks();
+}
+
+void play_game() {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+        printf("Failed to initialize SDL: %s\n", SDL_GetError());
+        return;
+    }
+
+    window = SDL_CreateWindow("TinyBit Virtual Console", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 512, 512, SDL_WINDOW_RESIZABLE);
+    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE);
+    render_target = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, 128, 128);
+
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureBlendMode(render_target, SDL_BLENDMODE_BLEND);
+
+    audio_init();
+
+    while (game_running) {
+        tinybit_loop();
+
+        while (SDL_GetQueuedAudioSize(audio_device) > TB_AUDIO_FRAME_SAMPLES * sizeof(int16_t) * 2) {
+            SDL_Delay(1);
+        }
+    }
+
+    tinybit_stop();
+    SDL_DestroyTexture(render_target);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    IMG_Quit();
+    audio_cleanup();
+    SDL_Quit();
+}

@@ -1,0 +1,15 @@
+{
+    "makefile.launchConfigurations": [
+        {
+            "cwd": "/home/mees/git/TinyBit/bin",
+            "binaryPath": "/home/mees/git/TinyBit/bin/tinybit",
+            "binaryArgs": []
+        }
+    ],
+    "files.associations": {
+        "lua.h": "c",
+        "font.h": "c",
+        "lauxlib.h": "c"
+    },
+    "cmake.sourceDirectory": "C:/Users/mbrin/source/repos/TinyBit/src/tinybit"
+}

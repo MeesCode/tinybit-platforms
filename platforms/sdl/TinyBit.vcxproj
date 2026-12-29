@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{6b9ca731-3ff4-4398-b630-e0dfaded6bdb}</ProjectGuid>
+    <RootNamespace>TinyBit</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>$(SolutionDir)\include;$(SolutionDir)\include\SDL2_mixer;$(SolutionDir)\tinybit;$(SolutionDir)\tinybit\lua;$(SolutionDir)\tinybit\pngle;$(SolutionDir)\src\tinybit\ABC-parser;C:\glew\include;C:\SDL_image\include;C:\SDL\include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\glew\lib\Release\x64;C:\SDL_image\lib\x64;C:\SDL\lib\x64;$(SolutionDir)\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;glew32.lib;SDL2_image.lib;opengl32.lib;SDL2_mixer.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.c" />
+    <ClCompile Include="src\tinybit\audio.c" />
+    <ClCompile Include="src\tinybit\font.c" />
+    <ClCompile Include="src\tinybit\graphics.c" />
+    <ClCompile Include="src\tinybit\helpers.c" />
+    <ClCompile Include="src\tinybit\input.c" />
+    <ClCompile Include="src\tinybit\lua\lapi.c" />
+    <ClCompile Include="src\tinybit\lua\lauxlib.c" />
+    <ClCompile Include="src\tinybit\lua\lbaselib.c" />
+    <ClCompile Include="src\tinybit\lua\lcode.c" />
+    <ClCompile Include="src\tinybit\lua\lcorolib.c" />
+    <ClCompile Include="src\tinybit\lua\lctype.c" />
+    <ClCompile Include="src\tinybit\lua\ldblib.c" />
+    <ClCompile Include="src\tinybit\lua\ldebug.c" />
+    <ClCompile Include="src\tinybit\lua\ldo.c" />
+    <ClCompile Include="src\tinybit\lua\ldump.c" />
+    <ClCompile Include="src\tinybit\lua\lfunc.c" />
+    <ClCompile Include="src\tinybit\lua\lgc.c" />
+    <ClCompile Include="src\tinybit\lua\linit.c" />
+    <ClCompile Include="src\tinybit\lua\liolib.c" />
+    <ClCompile Include="src\tinybit\lua\llex.c" />
+    <ClCompile Include="src\tinybit\lua\lmathlib.c" />
+    <ClCompile Include="src\tinybit\lua\lmem.c" />
+    <ClCompile Include="src\tinybit\lua\loadlib.c" />
+    <ClCompile Include="src\tinybit\lua\lobject.c" />
+    <ClCompile Include="src\tinybit\lua\lopcodes.c" />
+    <ClCompile Include="src\tinybit\lua\loslib.c" />
+    <ClCompile Include="src\tinybit\lua\lparser.c" />
+    <ClCompile Include="src\tinybit\lua\lstate.c" />
+    <ClCompile Include="src\tinybit\lua\lstring.c" />
+    <ClCompile Include="src\tinybit\lua\lstrlib.c" />
+    <ClCompile Include="src\tinybit\lua\ltable.c" />
+    <ClCompile Include="src\tinybit\lua\ltablib.c" />
+    <ClCompile Include="src\tinybit\lua\ltm.c" />
+    <ClCompile Include="src\tinybit\lua\lundump.c" />
+    <ClCompile Include="src\tinybit\lua\lutf8lib.c" />
+    <ClCompile Include="src\tinybit\lua\lvm.c" />
+    <ClCompile Include="src\tinybit\lua\lzio.c" />
+    <ClCompile Include="src\tinybit\lua_functions.c" />
+    <ClCompile Include="src\tinybit\memory.c" />
+    <ClCompile Include="src\tinybit\pngle\miniz.c" />
+    <ClCompile Include="src\tinybit\pngle\pngle.c" />
+    <ClCompile Include="src\tinybit\tinybit.c" />
+    <ClCompile Include="src\tinybit\ABC-parser\abc_parser.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\getopt.h" />
+    <ClInclude Include="src\tinybit\assets\basic_font.h" />
+    <ClInclude Include="src\tinybit\audio.h" />
+    <ClInclude Include="src\tinybit\font.h" />
+    <ClInclude Include="src\tinybit\graphics.h" />
+    <ClInclude Include="src\tinybit\helpers.h" />
+    <ClInclude Include="src\tinybit\input.h" />
+    <ClInclude Include="src\tinybit\lua\lapi.h" />
+    <ClInclude Include="src\tinybit\lua\lauxlib.h" />
+    <ClInclude Include="src\tinybit\lua\lcode.h" />
+    <ClInclude Include="src\tinybit\lua\lctype.h" />
+    <ClInclude Include="src\tinybit\lua\ldebug.h" />
+    <ClInclude Include="src\tinybit\lua\ldo.h" />
+    <ClInclude Include="src\tinybit\lua\lfunc.h" />
+    <ClInclude Include="src\tinybit\lua\lgc.h" />
+    <ClInclude Include="src\tinybit\lua\ljumptab.h" />
+    <ClInclude Include="src\tinybit\lua\llex.h" />
+    <ClInclude Include="src\tinybit\lua\llimits.h" />
+    <ClInclude Include="src\tinybit\lua\lmem.h" />
+    <ClInclude Include="src\tinybit\lua\lobject.h" />
+    <ClInclude Include="src\tinybit\lua\lopcodes.h" />
+    <ClInclude Include="src\tinybit\lua\lopnames.h" />
+    <ClInclude Include="src\tinybit\lua\lparser.h" />
+    <ClInclude Include="src\tinybit\lua\lprefix.h" />
+    <ClInclude Include="src\tinybit\lua\lstate.h" />
+    <ClInclude Include="src\tinybit\lua\lstring.h" />
+    <ClInclude Include="src\tinybit\lua\ltable.h" />
+    <ClInclude Include="src\tinybit\lua\ltm.h" />
+    <ClInclude Include="src\tinybit\lua\lua.h" />
+    <ClInclude Include="src\tinybit\lua\lua.hpp" />
+    <ClInclude Include="src\tinybit\lua\luaconf.h" />
+    <ClInclude Include="src\tinybit\lua\lualib.h" />
+    <ClInclude Include="src\tinybit\lua\lundump.h" />
+    <ClInclude Include="src\tinybit\lua\lvm.h" />
+    <ClInclude Include="src\tinybit\lua\lzio.h" />
+    <ClInclude Include="src\tinybit\lua_functions.h" />
+    <ClInclude Include="src\tinybit\memory.h" />
+    <ClInclude Include="src\tinybit\pngle\miniz.h" />
+    <ClInclude Include="src\tinybit\pngle\pngle.h" />
+    <ClInclude Include="src\tinybit\tinybit.h" />
+    <ClInclude Include="src\tinybit\ABC-parser\abc_parser.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="assets\flappy.png" />
+    <Image Include="assets\font.png" />
+    <Image Include="assets\spritesheet.png" />
+    <Image Include="assets\Untitled.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\flappy.lua" />
+    <None Include="assets\script.lua" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>
