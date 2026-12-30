@@ -1,11 +1,12 @@
-# SDL flags
-SDL_CFLAGS := $(shell sdl2-config --cflags)
-SDL_LDFLAGS := $(shell sdl2-config --libs)
+# SDL flags. pkg-config (not sdl2-config) also adds the parent include dir, so
+# #include <SDL2/SDL.h> resolves on Homebrew too, like the CMake build.
+SDL_CFLAGS := $(shell pkg-config --cflags sdl2 SDL2_image)
+SDL_LDFLAGS := $(shell pkg-config --libs sdl2 SDL2_image)
 
 # Compiler and flags
 CC = gcc
 CFLAGS = $(SDL_CFLAGS) -Wall -Isrc/ -Iinclude/ -I../../lib -I../../lib/lua -I../../lib/pngle -I../../lib/ABC-parser -DPNGLE_STATIC_ALLOC -DPNGLE_NO_GAMMA_CORRECTION -DMINIZ_NO_MALLOC
-LDFLAGS = $(SDL_LDFLAGS) -lm -lSDL2 -lSDL2_image 
+LDFLAGS = $(SDL_LDFLAGS) -lm
 
 # Directories
 SRCDIR = src
@@ -71,10 +72,11 @@ $(BINDIR)/%.o: $(PNGDIR)/%.c
 	@mkdir -p $(BINDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Rule to copy assets
+# Rule to copy assets and the shared games (the selector lists ./games/)
 copy-assets:
-	@mkdir -p $(BINDIR)/assets
+	@mkdir -p $(BINDIR)/assets $(BINDIR)/games
 	@cp -r $(ASSETDIR)/* $(BINDIR)/assets/
+	@cp ../../games/*.tb.png $(BINDIR)/games/
 
 # Install the program and assets
 install: all
