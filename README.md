@@ -7,7 +7,7 @@ games and every platform it runs on.
 ```
 lib/              the C engine, a git submodule (tinybit-lib)
   ABC-parser/     ABC music parser, a submodule of the lib
-games/            the cartridges, shared by all platforms
+games/            the cartridges, a git submodule (tinybit-games)
 platforms/
   sdl/            desktop: Linux, macOS, Windows (SDL2)
   wasm/           browser: wasm engine + Lua/spritesheet editor (React)
@@ -19,16 +19,16 @@ Every platform compiles `lib/` directly and takes its games from `games/`, so a
 change to the engine or a new cartridge reaches all of them at once. Nothing is
 copied between platforms.
 
-`lib/` is the [tinybit-lib](https://github.com/MeesCode/tinybit-lib) repo as a
-submodule, tracking its `main` branch. To change the engine, commit inside
-`lib/` (check `git -C lib status` says `On branch main`), push it, then commit
-the new `lib` pointer here. `git submodule update --remote lib` pulls the
-latest lib.
+`lib/` and `games/` are the [tinybit-lib](https://github.com/MeesCode/tinybit-lib)
+and [tinybit-games](https://github.com/MeesCode/tinybit-games) repos as
+submodules, both tracking `main`. To change either, commit inside the folder
+(check `git -C lib status` says `On branch main`), push it, then commit the
+new pointer here. `git submodule update --remote lib games` pulls the latest.
 
 ## Building
 
 ```sh
-git submodule update --init --recursive   # lib/ and its ABC-parser
+git submodule update --init --recursive   # lib/ (with ABC-parser) and games/
 make sdl        # or: make run, to start the game selector
 make editor     # browser editor at http://localhost:5173
 make pico       # platforms/pico/build-docker/tinybit.uf2
@@ -47,8 +47,9 @@ Miyoo end-to-end suite. Each platform's README has the details.
 
 ## Adding a game
 
-Put the `.tb.png` in `games/` and add a row to `games/README.md`. The SDL
-build copies the folder next to its binary, the editor's gallery and the Miyoo
+Put the `.tb.png` in `games/`, add a row to `games/README.md`, commit and
+push that in `games/`, then commit the new `games` pointer here. The SDL build
+copies the folder next to its binary, the editor's gallery and the Miyoo
 SD card layout pick it up on the next build, and the Pico reads games from its
 SD card.
 

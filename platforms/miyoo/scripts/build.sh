@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 ROOT=$(cd ../.. && pwd)
 
 IMAGE=aemiii91/miyoomini-toolchain:latest
-# init lib/ (and its ABC-parser) only if missing; never move an existing checkout
-[ -f "$ROOT/lib/ABC-parser/abc_parser.c" ] || git -C "$ROOT" submodule update --init --recursive
+# init lib/ and games/ only if missing; never move an existing checkout
+[ -f "$ROOT/lib/ABC-parser/abc_parser.c" ] && [ -f "$ROOT/games/README.md" ] || git -C "$ROOT" submodule update --init --recursive
 GAMES=${GAMES-../../games}
 
 GAMES_MOUNT=""

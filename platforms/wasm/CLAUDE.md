@@ -12,7 +12,7 @@ The whole crate compiles to a single `wasm32-wasip1` module. **No `wasm-bindgen`
 
 First-time setup:
 ```sh
-git submodule update --init --recursive   # required — lib/ (with its ABC-parser) is a submodule
+git submodule update --init --recursive   # required — lib/ (with its ABC-parser) and games/ are submodules
 ./scripts/build.sh                         # downloads wasi-sdk-25 (~150 MB) into target/wasi-sdk/ on first run
 ```
 

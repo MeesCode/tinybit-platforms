@@ -2,3 +2,7 @@
 	path = lib
 	url = https://github.com/MeesCode/tinybit-lib.git
 	branch = main
+[submodule "games"]
+	path = games
+	url = https://github.com/MeesCode/tinybit-games.git
+	branch = main
