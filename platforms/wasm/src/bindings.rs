@@ -23,7 +23,7 @@ pub const TB_MEM_LUA_STATE_SIZE: usize = 256 * 1024;
 pub const TB_MEM_AUDIO_DATA_SIZE: usize = 12 * 1024;
 pub const TB_MEM_PNGLE_SIZE: usize = 48 * 1024;
 pub const TB_MEM_BUTTON_INPUT_SIZE: usize = 8;
-pub const TB_MEM_USER_SIZE: usize = 10 * 1024;
+pub const MAX_POLYGON_POINTS: usize = 32;
 
 // --- TinyBitButton (enum -> c_uint) ----------------------------------------
 
@@ -38,6 +38,36 @@ pub const TB_BUTTON_START: TinyBitButton = 6;
 pub const TB_BUTTON_SELECT: TinyBitButton = 7;
 pub const TB_BUTTON_COUNT: TinyBitButton = 8;
 
+// --- TinyBitState (mirrors `struct TinyBitState` in tinybit.h) -------------
+
+#[repr(C)]
+pub struct Point {
+    pub x: i32,
+    pub y: i32,
+}
+
+#[repr(C)]
+pub struct TinyBitState {
+    pub stroke_width:        i32,
+    pub camera_x:            i32,
+    pub camera_y:            i32,
+    pub polygon_point_count: i32,
+    pub polygon_points:      [Point; MAX_POLYGON_POINTS],
+    pub set_cursor_x:        i32,
+    pub cursor_x:            i32,
+    pub cursor_y:            i32,
+    pub frame_time:          i32,
+    pub sleep_ms:            i32,
+    pub sleep_start_time:    i32,
+    pub random_state:        u32,
+    pub fill_color:          u16,
+    pub stroke_color:        u16,
+    pub text_color:          u16,
+    pub button_input:        [u8; TB_MEM_BUTTON_INPUT_SIZE],
+    pub prev_button_input:   [u8; TB_MEM_BUTTON_INPUT_SIZE],
+    pub reserved:            [u8; 2],
+}
+
 // --- TinyBitMemory (mirrors `struct TinyBitMemory` in tinybit.h) -----------
 
 #[repr(C)]
@@ -50,8 +80,7 @@ pub struct TinyBitMemory {
     pub audio_data:   [u8;  TB_MEM_AUDIO_DATA_SIZE],
     pub pngle_data:   [u8;  TB_MEM_PNGLE_SIZE],
     pub audio_buffer: [i16; TB_AUDIO_FRAME_SAMPLES],
-    pub button_input: [u8;  TB_MEM_BUTTON_INPUT_SIZE],
-    pub user:         [u8;  TB_MEM_USER_SIZE],
+    pub state:        TinyBitState,
 }
 
 // --- Layout assertions (must match the bindgen-generated offsets) ----------
@@ -66,9 +95,10 @@ const _: () = {
     assert!(offset_of!(TinyBitMemory, audio_data)   == 360_448);
     assert!(offset_of!(TinyBitMemory, pngle_data)   == 372_736);
     assert!(offset_of!(TinyBitMemory, audio_buffer) == 421_888);
-    assert!(offset_of!(TinyBitMemory, button_input) == 422_622);
-    assert!(offset_of!(TinyBitMemory, user)         == 422_630);
-    assert!(core::mem::size_of::<TinyBitMemory>()   == 432_870);
+    assert!(offset_of!(TinyBitMemory, state)        == 422_624);
+    assert!(core::mem::size_of::<TinyBitMemory>()   == 422_948);
+    assert!(offset_of!(TinyBitState, button_input)  == 306);
+    assert!(core::mem::size_of::<TinyBitState>()    == 324);
 };
 
 // --- Callback function pointer types ---------------------------------------
@@ -117,5 +147,5 @@ extern "C" {
 // --- audio.h constants ---
 pub const TB_CHANNEL_MUSIC: c_int = 0;
 pub const TB_CHANNEL_SFX:   c_int = 1;
-// WAVEFORM enum values from audio.h (SINE first → 0).
+// enum Waveform values from audio.h (SINE first → 0).
 pub const TB_WAVE_SINE: c_int = 0;

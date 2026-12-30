@@ -29,14 +29,14 @@ void handle_input() {
         game_running = false;
     }
 
-    tb_mem.button_input[TB_BUTTON_A] = (state[(SDL_Scancode) SDL_SCANCODE_A] == 1);
-    tb_mem.button_input[TB_BUTTON_B] = (state[(SDL_Scancode) SDL_SCANCODE_B] == 1);
-    tb_mem.button_input[TB_BUTTON_UP] = (state[(SDL_Scancode) SDL_SCANCODE_UP] == 1);
-    tb_mem.button_input[TB_BUTTON_DOWN] = (state[(SDL_Scancode) SDL_SCANCODE_DOWN] == 1);
-    tb_mem.button_input[TB_BUTTON_LEFT] = (state[(SDL_Scancode) SDL_SCANCODE_LEFT] == 1);
-    tb_mem.button_input[TB_BUTTON_RIGHT] = (state[(SDL_Scancode) SDL_SCANCODE_RIGHT] == 1);
-    tb_mem.button_input[TB_BUTTON_START] = (state[(SDL_Scancode) SDL_SCANCODE_RETURN] == 1);
-    tb_mem.button_input[TB_BUTTON_SELECT] = (state[(SDL_Scancode) SDL_SCANCODE_BACKSPACE] == 1);
+    tb_mem.state.button_input[TB_BUTTON_A] = (state[(SDL_Scancode) SDL_SCANCODE_A] == 1);
+    tb_mem.state.button_input[TB_BUTTON_B] = (state[(SDL_Scancode) SDL_SCANCODE_B] == 1);
+    tb_mem.state.button_input[TB_BUTTON_UP] = (state[(SDL_Scancode) SDL_SCANCODE_UP] == 1);
+    tb_mem.state.button_input[TB_BUTTON_DOWN] = (state[(SDL_Scancode) SDL_SCANCODE_DOWN] == 1);
+    tb_mem.state.button_input[TB_BUTTON_LEFT] = (state[(SDL_Scancode) SDL_SCANCODE_LEFT] == 1);
+    tb_mem.state.button_input[TB_BUTTON_RIGHT] = (state[(SDL_Scancode) SDL_SCANCODE_RIGHT] == 1);
+    tb_mem.state.button_input[TB_BUTTON_START] = (state[(SDL_Scancode) SDL_SCANCODE_RETURN] == 1);
+    tb_mem.state.button_input[TB_BUTTON_SELECT] = (state[(SDL_Scancode) SDL_SCANCODE_BACKSPACE] == 1);
 }
 
 void render_frame() {

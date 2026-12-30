@@ -350,17 +350,17 @@ void platform_poll_input(void) {
 
     // START is reserved for "restart to the launcher" and is not passed to games.
     Uint8* keys = SDL_GetKeyState(NULL);
-    tb_mem.button_input[TB_BUTTON_A]      = keys[KEY_A];
-    tb_mem.button_input[TB_BUTTON_B]      = keys[KEY_B];
-    tb_mem.button_input[TB_BUTTON_UP]     = keys[KEY_UP];
-    tb_mem.button_input[TB_BUTTON_DOWN]   = keys[KEY_DOWN];
-    tb_mem.button_input[TB_BUTTON_LEFT]   = keys[KEY_LEFT];
-    tb_mem.button_input[TB_BUTTON_RIGHT]  = keys[KEY_RIGHT];
-    tb_mem.button_input[TB_BUTTON_START]  = 0;
-    tb_mem.button_input[TB_BUTTON_SELECT] = keys[KEY_SELECT];
+    tb_mem.state.button_input[TB_BUTTON_A]      = keys[KEY_A];
+    tb_mem.state.button_input[TB_BUTTON_B]      = keys[KEY_B];
+    tb_mem.state.button_input[TB_BUTTON_UP]     = keys[KEY_UP];
+    tb_mem.state.button_input[TB_BUTTON_DOWN]   = keys[KEY_DOWN];
+    tb_mem.state.button_input[TB_BUTTON_LEFT]   = keys[KEY_LEFT];
+    tb_mem.state.button_input[TB_BUTTON_RIGHT]  = keys[KEY_RIGHT];
+    tb_mem.state.button_input[TB_BUTTON_START]  = 0;
+    tb_mem.state.button_input[TB_BUTTON_SELECT] = keys[KEY_SELECT];
 
 #ifdef TINYBIT_TEST
-    test_hooks_input(frame_counter, tb_mem.button_input, &menu_requested,
+    test_hooks_input(frame_counter, tb_mem.state.button_input, &menu_requested,
                      &restart_requested, &quit_requested);
 #endif
 }

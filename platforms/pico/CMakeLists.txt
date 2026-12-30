@@ -57,6 +57,7 @@ pico_generate_pio_header(tinybit ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
 target_link_libraries(
     tinybit
     pico_stdlib
+    pico_rand
     pico_multicore
     hardware_pio
     hardware_interp

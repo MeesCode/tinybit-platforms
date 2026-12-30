@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <pico/stdlib.h>
 #include <pico/multicore.h>
+#include <pico/rand.h>
 #include <hardware/clocks.h>
 #include "main.h"
 #include "cartridge.h"
@@ -116,12 +117,12 @@ void sd_gameload(int index) {
 void tinybit_poll_input(void) {
     // Update button states
     // Example: Read GPIO pins and update button_state array
-    tb_mem.button_input[TB_BUTTON_A] = !gpio_get(16); 
-    tb_mem.button_input[TB_BUTTON_B] = !gpio_get(17); 
-    tb_mem.button_input[TB_BUTTON_UP] = !gpio_get(20);
-    tb_mem.button_input[TB_BUTTON_DOWN] = !gpio_get(23); 
-    tb_mem.button_input[TB_BUTTON_LEFT] = !gpio_get(21); 
-    tb_mem.button_input[TB_BUTTON_RIGHT] = !gpio_get(22); 
+    tb_mem.state.button_input[TB_BUTTON_A] = !gpio_get(16); 
+    tb_mem.state.button_input[TB_BUTTON_B] = !gpio_get(17); 
+    tb_mem.state.button_input[TB_BUTTON_UP] = !gpio_get(20);
+    tb_mem.state.button_input[TB_BUTTON_DOWN] = !gpio_get(23); 
+    tb_mem.state.button_input[TB_BUTTON_LEFT] = !gpio_get(21); 
+    tb_mem.state.button_input[TB_BUTTON_RIGHT] = !gpio_get(22); 
 
     // up and down to muted
     if(!gpio_get(20) && !gpio_get(23) && !muted_changed){
@@ -233,6 +234,7 @@ int main() {
 
     // Initialize TinyBit (starts game selector menu)
     tinybit_init(&tb_mem);
+    tinybit_srand(get_rand_32());
 
     // Launch core1
     multicore_launch_core1(core1_loop);

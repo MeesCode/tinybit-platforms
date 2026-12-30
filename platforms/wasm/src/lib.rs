@@ -404,7 +404,7 @@ pub extern "C" fn tb_set_button(idx: u32, pressed: u32) {
     }
     STATE.with(|cell| {
         if let Some(state) = cell.borrow_mut().as_mut() {
-            state.memory.button_input[idx as usize] = if pressed != 0 { 1 } else { 0 };
+            state.memory.state.button_input[idx as usize] = if pressed != 0 { 1 } else { 0 };
         }
     });
 }
