@@ -56,9 +56,24 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
         items: [
             {
                 name: 'cls',
-                signature: 'cls()',
-                description: 'Clear the whole display.',
-                example: 'cls()',
+                signature: 'cls([color])',
+                description: 'Clear the whole display, or fill it with a color.',
+                params: [
+                    { name: 'color', description: 'Optional. A packed color value from rgb(), hsb(), or a palette color like DARK_BLUE. Leave it out for a transparent black screen.' },
+                ],
+                example: 'cls(DARK_BLUE) -- blue background',
+                insert: 'cls()',
+            },
+            {
+                name: 'camera',
+                signature: 'camera(x, y)  |  camera()',
+                description: 'Point the camera at (x, y): everything drawn afterwards (sprites, shapes, pixels from pset() and pget(), and printed text) moves by (-x, -y), so world position (x, y) ends up in the top-left corner of the screen. camera() with no arguments resets it to (0, 0).',
+                params: [
+                    { name: 'x, y', description: 'Camera position in pixels; camera(10, 0) moves drawings 10 pixels to the left. Any fraction is dropped (1.7 becomes 1, -1.7 becomes -1).' },
+                ],
+                example: 'camera(player_x - 64, 0) -- keep the player centred\ndraw_level()\ncamera()                 -- back to normal for the score\nprint(score)',
+                tip: 'cls(), sset(), and sget() ignore the camera.',
+                insert: 'camera(x, y)',
             },
             {
                 name: 'sprite (cell)',
