@@ -7,11 +7,12 @@
 #   make pico     RP2350 (pico2) firmware, in Docker           -> platforms/pico/build-docker/tinybit.uf2
 #   make miyoo    Miyoo Mini+ binary + SD card layout, Docker  -> platforms/miyoo/dist/
 #   make all      sdl, wasm, pico and miyoo
-#   make test     editor unit tests + Miyoo end-to-end suite
+#   make test     engine tests, editor unit tests + Miyoo end-to-end suite
+#   make test-engine   only the native ABC parser and audio tests (seconds)
 #
 # Every platform compiles the engine in lib/ and uses the cartridges in games/.
 
-.PHONY: all submodules sdl run wasm editor pico miyoo test clean
+.PHONY: all submodules sdl run wasm editor pico miyoo test test-engine clean
 
 all: sdl wasm pico miyoo
 
@@ -43,9 +44,16 @@ pico: submodules
 miyoo: submodules
 	platforms/miyoo/scripts/build.sh
 
-test: submodules
+test-engine: submodules
+	mkdir -p build
+	$(CC) -std=c99 -Wall -Wextra -o build/test_parser lib/ABC-parser/test_parser.c lib/ABC-parser/abc_parser.c -lm
+	build/test_parser
+	$(CC) -w -Ilib -Ilib/ABC-parser -o build/test_audio lib/tests/test_audio.c lib/audio.c lib/ABC-parser/abc_parser.c -lm
+	build/test_audio
+
+test: test-engine
 	cd platforms/wasm/editor && { [ -d node_modules ] || npm ci; } && npx vitest run
 	platforms/miyoo/scripts/test.sh
 
 clean:
-	rm -rf platforms/sdl/build platforms/pico/build-docker platforms/miyoo/build platforms/miyoo/dist
+	rm -rf build platforms/sdl/build platforms/pico/build-docker platforms/miyoo/build platforms/miyoo/dist
