@@ -55,4 +55,15 @@ describe('wasiShim', () => {
         // poll_oneoff is not defined → proxy fallthrough
         expect((shim as Record<string, (...a: number[]) => number>).poll_oneoff(0, 0, 0, 0)).toBe(8);
     });
+
+    test('clock_time_get: realtime is time since 1970, monotonic counts from page load', () => {
+        const memory = makeMemory(new Uint8Array(0));
+        const shim = makeWasiShim({ value: memory }, { stdout: vi.fn(), stderr: vi.fn() });
+        const readMs = (id: number) => {
+            expect(shim.clock_time_get(id, 0, 64)).toBe(0);
+            return Number(new DataView(memory.buffer).getBigUint64(64, true) / 1_000_000n);
+        };
+        expect(Math.abs(readMs(0) - Date.now())).toBeLessThan(1000);   // CLOCK_REALTIME
+        expect(Math.abs(readMs(1) - performance.now())).toBeLessThan(1000);   // CLOCK_MONOTONIC
+    });
 });

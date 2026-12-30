@@ -12,6 +12,7 @@ export function makeWasiShim(memoryRef: MemoryRef, sinks: WasiSinks): Record<str
 
     const ERRNO_SUCCESS = 0;
     const ERRNO_BADF = 8;
+    const CLOCK_REALTIME = 0;
 
     let stdoutBuf = '';
     let stderrBuf = '';
@@ -64,9 +65,11 @@ export function makeWasiShim(memoryRef: MemoryRef, sinks: WasiSinks): Record<str
             dv().setUint32(sizePtr, 0, true);
             return ERRNO_SUCCESS;
         },
-        clock_time_get(_id: number, _precision: number, timePtr: number): number {
-            const ns = BigInt(Math.floor(performance.now() * 1e6));
-            new DataView(memoryRef.value.buffer).setBigUint64(timePtr, ns, true);
+        clock_time_get(id: number, _precision: number, timePtr: number): number {
+            // Realtime is wall-clock time since 1970 (what C's time() reads);
+            // the other clocks (monotonic, CPU time) count from page load.
+            const ms = id === CLOCK_REALTIME ? performance.timeOrigin + performance.now() : performance.now();
+            dv().setBigUint64(timePtr, BigInt(Math.floor(ms * 1e6)), true);
             return ERRNO_SUCCESS;
         },
         random_get(buf: number, len: number): number {
