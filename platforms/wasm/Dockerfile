@@ -50,24 +50,8 @@ RUN cargo build --target wasm32-wasip1 --release
 
 # ---------------------------------------------------------------------------
 # Stage 2: build the Vite/React editor and serve it.
-#
-# The `canvas` dev dependency compiles a native node addon, so the toolchain
-# (build-essential/python3/pkg-config) and Cairo/Pango/JPEG/GIF/SVG headers
-# must be present for `npm ci`.
 # ---------------------------------------------------------------------------
 FROM node:24-bookworm-slim AS editor-builder
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        python3 \
-        pkg-config \
-        libcairo2-dev \
-        libpango1.0-dev \
-        libjpeg-dev \
-        libgif-dev \
-        librsvg2-dev \
-    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo/platforms/wasm/editor
 
