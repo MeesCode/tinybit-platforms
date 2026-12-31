@@ -136,12 +136,12 @@ void tinybit_poll_input(void) {
         muted_changed = false;
     }
 
-    // left and right for vibration
-    if(!gpio_get(21) && !gpio_get(22)){
-        gpio_put(15, true);
-    } else {
-        gpio_put(15, false);
-    }
+    // // left and right for vibration
+    // if(!gpio_get(21) && !gpio_get(22)){
+    //     gpio_put(15, true);
+    // } else {
+    //     gpio_put(15, false);
+    // }
 }
 
 int to_ms(void) {
@@ -244,6 +244,13 @@ int main() {
 
     while(1) {
         tinybit_loop();
+
+        // check if the vibration motors needs to be active
+        if(to_ms() - tb_mem.state.vibration_ms_start < tb_mem.state.vibration_ms){
+            gpio_put(15, true);
+        } else {
+            gpio_put(15, false);
+        }
     }
     
     tinybit_stop();
