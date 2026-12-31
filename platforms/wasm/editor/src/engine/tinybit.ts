@@ -21,7 +21,7 @@ export interface TinybitExports {
     tb_lua_error_clear(): void;
     tb_lua_mem_used?(): number;      // optional: older wasm builds may not have this
     tb_lua_mem_capacity?(): number;  // optional
-    tb_vibrating?(): number;         // optional
+    tb_vibration_ms?(): number;      // optional
 }
 
 export interface Tinybit {
@@ -36,7 +36,7 @@ export interface Tinybit {
     takeLuaError(): { message: string; traceback: string | null } | null;
     luaMemUsed?(): number;
     luaMemCapacity?(): number;
-    vibrating?(): boolean;
+    vibrationMs?(): number;
 }
 
 export function makeTinybit(ex: TinybitExports): Tinybit {
@@ -83,8 +83,8 @@ export function makeTinybit(ex: TinybitExports): Tinybit {
     if (typeof ex.tb_lua_mem_capacity === 'function') {
         tb.luaMemCapacity = () => ex.tb_lua_mem_capacity!();
     }
-    if (typeof ex.tb_vibrating === 'function') {
-        tb.vibrating = () => ex.tb_vibrating!() !== 0;
+    if (typeof ex.tb_vibration_ms === 'function') {
+        tb.vibrationMs = () => ex.tb_vibration_ms!();
     }
     return tb;
 }

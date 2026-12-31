@@ -442,16 +442,20 @@ pub extern "C" fn tb_lua_mem_used() -> u32 {
     used
 }
 
-/// 1 while a game's vibrate() is running, else 0.
+/// Milliseconds left of a game's vibrate(), 0 when not vibrating.
 #[no_mangle]
-pub extern "C" fn tb_vibrating() -> u32 {
-    let mut on = false;
+pub extern "C" fn tb_vibration_ms() -> u32 {
+    let mut left: i32 = 0;
     STATE.with(|cell| {
-        if cell.borrow().is_some() {
-            on = unsafe { bindings::tinybit_vibrating() };
+        if let Some(state) = cell.borrow().as_ref() {
+            let s = &state.memory.state;
+            if s.vibration_ms > 0 {
+                let elapsed = unsafe { get_ticks_ms_cb() } - s.vibration_ms_start;
+                left = s.vibration_ms - elapsed;
+            }
         }
     });
-    on as u32
+    left.max(0) as u32
 }
 
 #[no_mangle]
