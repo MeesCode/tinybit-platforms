@@ -65,8 +65,22 @@ export const ABC_SECTIONS: AbcSection[] = [
         title: 'Voices',
         body: [
             { text: 'A V: header introduces or switches to a voice. The engine supports up to 3 voices, played simultaneously.' },
-            { text: 'Voice names are also how you pick a waveform: V:SINE, V:SAW, V:SQUARE, and V:NOISE map to the corresponding synthesizer. Any other name (e.g. V:MELODY) defaults to SINE.' },
-            { text: 'Two-voice example: a SQUARE-wave melody over a SAW-wave bass:', abc: 'L:1/8\nK:C\nV:SQUARE\nCDEF GABc |\nV:SAW\nC,4 G,4 |' },
+            { text: 'Voice names are also how you pick a waveform: a name that starts with SINE, TRI, SQUARE, SAW, or NOISE plays that waveform (see Waveforms below). Any other name (e.g. V:MELODY) plays as SINE.' },
+            { text: 'Two-voice example: a SQUARE-wave melody over a TRI-wave bass:', abc: 'L:1/8\nK:C\nV:SQUARE\nCDEF GABc |\nV:TRI\nC,4 G,4 |' },
+        ],
+    },
+    {
+        title: 'Waveforms',
+        body: [
+            { text: 'The start of a voice\'s name in its V: line picks its sound. Names are uppercase. A name that starts with none of these (V:MELODY), or no V: line at all, plays as SINE.' },
+            { text: 'V:SINE (or V:SIN): a pure, soft tone. Good for gentle melodies.' },
+            { text: 'V:TRI: soft and a little hollow, close to a sine. Good for basslines and flute-like melodies.' },
+            { text: 'V:SQUARE (or V:SQR): hollow and buzzy, the classic chiptune lead.' },
+            { text: 'V:SAW: bright and brassy. Good for chords, strings, and brass.' },
+            { text: 'V:NOISE (or V:NSE): a hiss without a clear pitch, for drums, explosions, and wind. The note still matters: low notes rumble, high notes hiss.' },
+            { text: 'The engine balances their loudness, so switching a voice to another waveform doesn\'t make it much louder or softer.' },
+            { text: 'The full name tells voices apart. For two voices with the same waveform, add a number (or anything else) after it: V:SQUARE1 and V:SQUARE2 are two square voices. A later V: line with exactly the same name continues that voice.' },
+            { text: 'Two square voices with NOISE drums:', abc: 'L:1/8\nQ:1/4=120\nK:C\nV:SQUARE1\ncdeg e2c2 | dedc B2G2 |\nV:SQUARE2\nC2E2 G2E2 | B,2D2 G,4 |\nV:NOISE\nc2 z2 c2 z2 | c2 z2 cc z2 |' },
         ],
     },
     {
@@ -74,7 +88,7 @@ export const ABC_SECTIONS: AbcSection[] = [
         body: [
             { text: 'Notes per voice: 400. Voices per score: 3. SFX channel limit: 10 notes.' },
             { text: 'Sample rate: 22 kHz (browser playback retunes if the host AudioContext disagrees).' },
-            { text: 'Waveforms: SINE, SAW, SQUARE, NOISE — chosen per voice by naming the voice with the corresponding header (V:SINE, V:SAW, …). Voices with any other name default to SINE.' },
+            { text: 'Waveforms: SINE, TRI, SQUARE, SAW, NOISE, one per voice (see Waveforms).' },
         ],
     },
     {

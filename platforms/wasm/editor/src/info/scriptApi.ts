@@ -294,7 +294,7 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
             {
                 name: 'music',
                 signature: 'music(abc_string)',
-                description: 'Start a looping music track from an ABC notation string. Plays on the music channel.',
+                description: 'Start a looping music track from an ABC notation string. Plays on the music channel. Each voice picks its sound with its name: V:SINE, V:TRI, V:SQUARE, V:SAW, or V:NOISE (see Waveforms in the ABC help).',
                 example: 'music([[\nL:1/4\nK:C\nC D E F |\n]])',
                 tip: 'You can author ABC tracks in the Score tab once you tag a string with --@music.',
             },
@@ -393,8 +393,8 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
     {
         title: 'Constants',
         items: [
-            { name: 'TB_SCREEN_WIDTH',  signature: 'TB_SCREEN_WIDTH = 128',  description: 'Display width in pixels.' },
-            { name: 'TB_SCREEN_HEIGHT', signature: 'TB_SCREEN_HEIGHT = 128', description: 'Display height in pixels.' },
+            { name: 'SCREEN_WIDTH',  signature: 'SCREEN_WIDTH = 128',  description: 'Display width in pixels. Replaces TB_SCREEN_WIDTH, which still works for now.' },
+            { name: 'SCREEN_HEIGHT', signature: 'SCREEN_HEIGHT = 128', description: 'Display height in pixels. Replaces TB_SCREEN_HEIGHT, which still works for now.' },
         ],
     },
 ];
