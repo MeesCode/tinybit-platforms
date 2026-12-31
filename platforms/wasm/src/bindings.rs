@@ -58,7 +58,7 @@ pub struct TinyBitState {
     pub cursor_y:            i32,
     pub frame_time:          i32,
     pub sleep_ms:            i32,
-    pub sleep_start_time:    i32,
+    pub sleep_ms_start:      i32,
     pub random_state:        u32,
     pub fill_color:          u16,
     pub stroke_color:        u16,
@@ -66,6 +66,8 @@ pub struct TinyBitState {
     pub button_input:        [u8; TB_MEM_BUTTON_INPUT_SIZE],
     pub prev_button_input:   [u8; TB_MEM_BUTTON_INPUT_SIZE],
     pub reserved:            [u8; 2],
+    pub vibration_ms:        i32,
+    pub vibration_ms_start:  i32,
 }
 
 // --- TinyBitMemory (mirrors `struct TinyBitMemory` in tinybit.h) -----------
@@ -96,9 +98,10 @@ const _: () = {
     assert!(offset_of!(TinyBitMemory, pngle_data)   == 372_736);
     assert!(offset_of!(TinyBitMemory, audio_buffer) == 421_888);
     assert!(offset_of!(TinyBitMemory, state)        == 422_624);
-    assert!(core::mem::size_of::<TinyBitMemory>()   == 422_948);
+    assert!(core::mem::size_of::<TinyBitMemory>()   == 422_956);
     assert!(offset_of!(TinyBitState, button_input)  == 306);
-    assert!(core::mem::size_of::<TinyBitState>()    == 324);
+    assert!(offset_of!(TinyBitState, vibration_ms)  == 324);
+    assert!(core::mem::size_of::<TinyBitState>()    == 332);
 };
 
 // --- Callback function pointer types ---------------------------------------
@@ -122,6 +125,7 @@ extern "C" {
     pub fn tinybit_loop();
     pub fn tinybit_stop();
     pub fn tinybit_sleep(ms: c_int);
+    pub fn tinybit_vibrating() -> bool;
     pub fn tinybit_lua_memory_used() -> usize;
 
     pub fn tinybit_log_cb(cb: Option<LogCb>);

@@ -1,7 +1,9 @@
 import { forwardRef, useImperativeHandle, useRef, type CSSProperties } from 'react';
 import type { Runtime } from '../engine/runtime';
 import type { FrameLoopState } from '../engine/frameLoop';
+import { MdVibration } from 'react-icons/md';
 import { useLuaHeap } from '../engine/useLuaHeap';
+import { useVibrating } from '../engine/useVibrating';
 import { LUA_HEAP_CAPACITY } from '../engine/limits';
 import { MeterFooter } from './MeterFooter';
 
@@ -25,6 +27,23 @@ const canvasAreaStyle: CSSProperties = {
     alignItems: 'center',
     justifyContent: 'center',
     containerType: 'size',
+    position: 'relative',
+};
+
+const vibrateBadgeStyle: CSSProperties = {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    padding: '3px 8px',
+    borderRadius: 999,
+    background: '#ED225D',
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 600,
+    pointerEvents: 'none',
 };
 
 const canvasStyle: CSSProperties = {
@@ -45,6 +64,7 @@ export const CanvasPane = forwardRef<CanvasHandle, CanvasPaneProps>(function Can
     useImperativeHandle(ref, () => ({ getCanvas: () => canvasRef.current }), []);
 
     const heap = useLuaHeap(runtime, engineState);
+    const vibrating = useVibrating(runtime, engineState === 'running');
 
     const used = heap.state === 'live' ? heap.used : null;
     const cap  = heap.state === 'live' ? heap.cap  : LUA_HEAP_CAPACITY;
@@ -53,7 +73,19 @@ export const CanvasPane = forwardRef<CanvasHandle, CanvasPaneProps>(function Can
     return (
         <div style={wrapStyle}>
             <div style={canvasAreaStyle}>
-                <canvas ref={canvasRef} width={128} height={128} style={canvasStyle} aria-label="TinyBit display" />
+                <canvas
+                    ref={canvasRef}
+                    width={128}
+                    height={128}
+                    style={canvasStyle}
+                    className={vibrating ? 'tb-vibrating' : undefined}
+                    aria-label="TinyBit display"
+                />
+                {vibrating && (
+                    <div style={vibrateBadgeStyle} role="status">
+                        <MdVibration size={14} aria-hidden /> Vibrating
+                    </div>
+                )}
             </div>
             <MeterFooter
                 label="Lua heap"

@@ -377,6 +377,29 @@ void platform_note_gameload(void) {
 }
 
 // ---------------------------------------------------------------------------
+// vibration: the rumble motor is GPIO 48, active low (as in Onion's rumble.h)
+
+static bool rumble_on = false;
+
+static void write_sysfs(const char* path, const char* value) {
+    FILE* f = fopen(path, "w");
+    if (f) {
+        fputs(value, f);
+        fclose(f);
+    }
+}
+
+static void set_rumble(bool on) {
+    if (on == rumble_on) {
+        return;
+    }
+    rumble_on = on;
+    write_sysfs("/sys/class/gpio/export", "48");   // fails harmlessly if already exported
+    write_sysfs("/sys/class/gpio/gpio48/direction", "out");
+    write_sysfs("/sys/class/gpio/gpio48/value", on ? "0" : "1");
+}
+
+// ---------------------------------------------------------------------------
 // lifecycle
 
 bool platform_init(void) {
@@ -399,6 +422,7 @@ bool platform_init(void) {
 }
 
 void platform_shutdown(void) {
+    set_rumble(false);
     if (audio_ok) {
         SDL_CloseAudio();
         resampler_free(&resampler);
@@ -435,6 +459,7 @@ void platform_run(bool started_with_game) {
 
         tinybit_loop();
         frame_counter++;
+        set_rumble(tinybit_vibrating());
 
         // A game load makes tinybit_loop return before rendering; the selector
         // also calls gameload for cover art, but those frames still render.

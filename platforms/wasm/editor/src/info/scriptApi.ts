@@ -362,6 +362,12 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
                 description: 'Skip the _draw callback for ms milliseconds. Input, audio, and rendering keep running normally — only your draw code pauses.',
             },
             {
+                name: 'vibrate',
+                signature: 'vibrate([ms])',
+                description: 'Vibrate for ms milliseconds on devices with a vibration motor; the game keeps running meanwhile. A new call replaces the running one, and vibrate() without a number stops it. Devices without a motor ignore it; in the editor the screen shakes instead.',
+                example: 'vibrate(200)  -- short buzz when the player gets hit',
+            },
+            {
                 name: 'peek',
                 signature: 'peek(addr) -> byte',
                 description: 'Read one byte from the engine\'s raw memory at the given address. Advanced — most scripts will not need this.',

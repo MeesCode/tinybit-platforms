@@ -442,6 +442,18 @@ pub extern "C" fn tb_lua_mem_used() -> u32 {
     used
 }
 
+/// 1 while a game's vibrate() is running, else 0.
+#[no_mangle]
+pub extern "C" fn tb_vibrating() -> u32 {
+    let mut on = false;
+    STATE.with(|cell| {
+        if cell.borrow().is_some() {
+            on = unsafe { bindings::tinybit_vibrating() };
+        }
+    });
+    on as u32
+}
+
 #[no_mangle]
 pub extern "C" fn tb_lua_mem_capacity() -> u32 {
     bindings::TB_MEM_LUA_STATE_SIZE as u32

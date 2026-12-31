@@ -4,6 +4,7 @@ import { makeFrameLoop, type FrameLoop } from '../engine/frameLoop';
 import { loadGallery } from '../state/gallery';
 import { configureGameLoader, clearGameLoader } from '../engine/gameLoader';
 import { PlayerShell } from './PlayerShell';
+import { useVibrating } from '../engine/useVibrating';
 
 type State =
     | { kind: 'boot' }
@@ -27,6 +28,7 @@ export function PlayerRoute() {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const runtimeRef = useRef<Runtime | null>(null);
     const frameLoopRef = useRef<FrameLoop | null>(null);
+    const vibrating = useVibrating(runtimeRef.current, state.kind === 'running');
 
     // A promise that resolves with the canvas DOM node the moment the callback
     // ref fires. Using rAF to wait for canvas mount is unreliable (Firefox
@@ -163,6 +165,7 @@ export function PlayerRoute() {
             onExit={handleExit}
             onReset={handleReset}
             onStart={state.kind === 'ready' ? handleStart : undefined}
+            vibrating={vibrating}
         />
     );
 }

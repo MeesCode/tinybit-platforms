@@ -10,6 +10,8 @@ export interface PlayerShellProps {
     onReset():   void;
     /** When set, a Tap-to-play button covers the screen until pressed. */
     onStart?():  void;
+    /** The game is vibrating: shake the screen. */
+    vibrating?:  boolean;
 }
 
 const TOPBAR_H = 48;
@@ -137,7 +139,7 @@ function Highlight({ name, pressed }: { name: PlayerButton; pressed: boolean }) 
     );
 }
 
-export function PlayerShell({ canvasRef, onSetButton, onExit, onReset, onStart }: PlayerShellProps) {
+export function PlayerShell({ canvasRef, onSetButton, onExit, onReset, onStart, vibrating }: PlayerShellProps) {
     const [pressed, setPressed] = useState<ReadonlySet<PlayerButton>>(new Set());
     const onChange = useCallback((button: PlayerButton, isDown: boolean) => {
         setPressed((prev) => {
@@ -181,6 +183,7 @@ export function PlayerShell({ canvasRef, onSetButton, onExit, onReset, onStart }
                         width={128}
                         height={128}
                         aria-label="TinyBit display"
+                        className={vibrating ? 'tb-vibrating' : undefined}
                         style={{
                             ...rectStyle(shellLayout.screen),
                             background: '#000',
