@@ -70,6 +70,20 @@ pub struct TinyBitState {
     pub vibration_ms_start:  i32,
 }
 
+// --- TinyBitCycles (mirrors `struct TinyBitCycles` in tinybit.h) -----------
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TinyBitCycles {
+    pub graphics: u32,
+    pub lua_vm:   u32,
+    pub lua_pool: u32,
+    pub audio:    u32,
+    pub other:    u32,
+    pub total:    u32,
+    pub budget:   u32,
+}
+
 // --- TinyBitMemory (mirrors `struct TinyBitMemory` in tinybit.h) -----------
 
 #[repr(C)]
@@ -126,6 +140,7 @@ extern "C" {
     pub fn tinybit_stop();
     pub fn tinybit_sleep(ms: c_int);
     pub fn tinybit_lua_memory_used() -> usize;
+    pub fn tinybit_frame_cycles() -> TinyBitCycles;
 
     pub fn tinybit_log_cb(cb: Option<LogCb>);
     pub fn tinybit_error_cb(cb: Option<ErrorCb>);

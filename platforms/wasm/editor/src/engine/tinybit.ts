@@ -22,6 +22,18 @@ export interface TinybitExports {
     tb_lua_mem_used?(): number;      // optional: older wasm builds may not have this
     tb_lua_mem_capacity?(): number;  // optional
     tb_vibration_ms?(): number;      // optional
+    tb_frame_cycles_ptr?(): number;  // optional
+}
+
+/** Estimated RP2350 cycles of the busiest frame since the last read. */
+export interface FrameCycles {
+    graphics: number;
+    luaVm:    number;
+    luaPool:  number;
+    audio:    number;
+    other:    number;
+    total:    number;
+    budget:   number;   // 0 when no frame ran since the last read
 }
 
 export interface Tinybit {
@@ -37,6 +49,7 @@ export interface Tinybit {
     luaMemUsed?(): number;
     luaMemCapacity?(): number;
     vibrationMs?(): number;
+    frameCycles?(): FrameCycles;
 }
 
 export function makeTinybit(ex: TinybitExports): Tinybit {
@@ -82,6 +95,12 @@ export function makeTinybit(ex: TinybitExports): Tinybit {
     }
     if (typeof ex.tb_lua_mem_capacity === 'function') {
         tb.luaMemCapacity = () => ex.tb_lua_mem_capacity!();
+    }
+    if (typeof ex.tb_frame_cycles_ptr === 'function') {
+        tb.frameCycles = () => {
+            const v = new Uint32Array(ex.memory.buffer, ex.tb_frame_cycles_ptr!(), 7);
+            return { graphics: v[0], luaVm: v[1], luaPool: v[2], audio: v[3], other: v[4], total: v[5], budget: v[6] };
+        };
     }
     if (typeof ex.tb_vibration_ms === 'function') {
         tb.vibrationMs = () => ex.tb_vibration_ms!();

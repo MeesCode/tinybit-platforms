@@ -81,6 +81,7 @@ fn compile_c(sdk: &Path) {
         "input.c",
         "audio.c",
         "memory.c",
+        "stat.c",
         "lua_functions.c",
         "pngle/pngle.c",
         "pngle/miniz.c",

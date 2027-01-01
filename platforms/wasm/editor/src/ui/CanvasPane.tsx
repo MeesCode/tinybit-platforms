@@ -3,6 +3,8 @@ import type { Runtime } from '../engine/runtime';
 import type { FrameLoopState } from '../engine/frameLoop';
 import { MdVibration } from 'react-icons/md';
 import { useLuaHeap } from '../engine/useLuaHeap';
+import { useFrameCycles } from '../engine/useFrameCycles';
+import { CycleMeter } from './CycleMeter';
 import { useVibrating } from '../engine/useVibrating';
 import { LUA_HEAP_CAPACITY } from '../engine/limits';
 import { MeterFooter } from './MeterFooter';
@@ -64,6 +66,7 @@ export const CanvasPane = forwardRef<CanvasHandle, CanvasPaneProps>(function Can
     useImperativeHandle(ref, () => ({ getCanvas: () => canvasRef.current }), []);
 
     const heap = useLuaHeap(runtime, engineState);
+    const cycles = useFrameCycles(runtime, engineState);
     const vibrating = useVibrating(runtime, engineState === 'running');
 
     const used = heap.state === 'live' ? heap.used : null;
@@ -94,6 +97,7 @@ export const CanvasPane = forwardRef<CanvasHandle, CanvasPaneProps>(function Can
                 mode="dark"
                 idleText={idleText}
             />
+            <CycleMeter reading={cycles} />
         </div>
     );
 });

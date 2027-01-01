@@ -17,7 +17,7 @@ ENGINE := ../../lib
 ENGINE_SRC := \
 	$(ENGINE)/tinybit.c $(ENGINE)/lua_pool.c $(ENGINE)/cartridge.c \
 	$(ENGINE)/graphics.c $(ENGINE)/font.c $(ENGINE)/input.c $(ENGINE)/audio.c \
-	$(ENGINE)/memory.c $(ENGINE)/lua_functions.c \
+	$(ENGINE)/memory.c $(ENGINE)/stat.c $(ENGINE)/lua_functions.c \
 	$(ENGINE)/pngle/pngle.c $(ENGINE)/pngle/miniz.c \
 	$(ENGINE)/ABC-parser/abc_parser.c \
 	$(wildcard $(ENGINE)/lua/*.c)

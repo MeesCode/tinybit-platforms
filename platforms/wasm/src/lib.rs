@@ -3,7 +3,7 @@ mod decoder;
 mod bindings;
 
 use core::ffi::{c_char, c_int};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::OnceLock;
 use std::time::Instant;
 
@@ -340,6 +340,31 @@ pub extern "C" fn tb_loop_once() {
     });
     if should_run {
         unsafe { tinybit_loop() };
+
+        // keep the busiest frame until the editor next reads the cycle estimates
+        let c = unsafe { bindings::tinybit_frame_cycles() };
+        let frame = [c.graphics, c.lua_vm, c.lua_pool, c.audio, c.other, c.total, c.budget];
+        PEAK_CYCLES.with(|peak| {
+            if frame[5] >= peak.get()[5] {
+                peak.set(frame);
+            }
+        });
+    }
+}
+
+thread_local! {
+    static PEAK_CYCLES: Cell<[u32; 7]> = const { Cell::new([0; 7]) };
+}
+static mut CYCLES_OUT: [u32; 7] = [0; 7];
+
+/// Estimated RP2350 cycles of the busiest frame since the last call, as 7 u32s:
+/// graphics, lua_vm, lua_pool, audio, other, total, budget (all 0: no frame ran).
+#[no_mangle]
+pub extern "C" fn tb_frame_cycles_ptr() -> *const u32 {
+    let peak = PEAK_CYCLES.with(|p| p.replace([0; 7]));
+    unsafe {
+        CYCLES_OUT = peak;
+        core::ptr::addr_of!(CYCLES_OUT) as *const u32
     }
 }
 

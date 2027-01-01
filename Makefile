@@ -48,7 +48,7 @@ test-engine: submodules
 	mkdir -p build
 	$(CC) -std=c99 -Wall -Wextra -o build/test_parser lib/ABC-parser/test_parser.c lib/ABC-parser/abc_parser.c -lm
 	build/test_parser
-	$(CC) -w -Ilib -Ilib/ABC-parser -o build/test_audio lib/tests/test_audio.c lib/audio.c lib/ABC-parser/abc_parser.c -lm
+	$(CC) -w -Ilib -Ilib/ABC-parser -o build/test_audio lib/tests/test_audio.c lib/audio.c lib/stat.c lib/ABC-parser/abc_parser.c -lm
 	build/test_audio
 
 test: test-engine
