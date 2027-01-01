@@ -368,6 +368,18 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
                 example: 'vibrate(200)  -- short buzz when the player gets hit',
             },
             {
+                name: 'stat_mem',
+                signature: 'stat_mem() -> used',
+                description: 'Bytes of the Lua heap in use; MEM_BUDGET is the heap\'s size. It includes garbage that hasn\'t been collected yet, so it rises and falls as the collector runs; only a climb that keeps going points to a leak.',
+                example: 'local used = stat_mem()\nprint(used * 100 // MEM_BUDGET .. "%")',
+            },
+            {
+                name: 'stat_cpu',
+                signature: 'stat_cpu() -> total, graphics, lua, gc, audio, other',
+                description: 'Estimated RP2350 cycles the current frame has used so far, in total and per subsystem: drawing, running Lua, memory management, audio and the rest. The audio of a frame is mixed after _draw, so it isn\'t included yet. Compare the total with CPU_BUDGET to spread heavy work over several frames. The numbers are estimates for the handheld, not measured in the browser.',
+                example: 'if stat_cpu() < CPU_BUDGET / 2 then update_next_chunk() end',
+            },
+            {
                 name: 'peek',
                 signature: 'peek(addr) -> byte',
                 description: 'Read one byte from the engine\'s raw memory at the given address. Advanced — most scripts will not need this.',
@@ -395,6 +407,8 @@ export const SCRIPT_API_SECTIONS: ApiSection[] = [
         items: [
             { name: 'SCREEN_WIDTH',  signature: 'SCREEN_WIDTH = 128',  description: 'Display width in pixels. Replaces TB_SCREEN_WIDTH, which still works for now.' },
             { name: 'SCREEN_HEIGHT', signature: 'SCREEN_HEIGHT = 128', description: 'Display height in pixels. Replaces TB_SCREEN_HEIGHT, which still works for now.' },
+            { name: 'CPU_BUDGET',    signature: 'CPU_BUDGET = 2500000', description: 'Estimated cycles that fit in a frame at 60 fps on the handheld, with some margin. Compare with the total from stat_cpu().' },
+            { name: 'MEM_BUDGET',    signature: 'MEM_BUDGET = 262144',  description: 'Size of the Lua heap in bytes. Compare with stat_mem().' },
         ],
     },
 ];
